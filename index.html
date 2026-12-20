@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Animal Chess Set Studio — Rabbit vs Squirrel</title>
+  <link rel="stylesheet" href="styles.css" />
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.164.1/examples/jsm/"
+    }
+  }
+  </script>
+  <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+  <script src="stl_rabbit.js"></script>
+  <script src="stl_squirrel.js"></script>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-icon">♟️</span>
+        <div>
+          <h1>Animal Chess Studio</h1>
+          <p class="subtitle">Rabbit vs. Squirrel STL Chess Piece Generator</p>
+        </div>
+      </div>
+
+      <div class="view-switcher">
+        <button id="btnViewSingle" class="seg-btn active" title="Edit single piece with live 3D controls">Single Piece Editor</button>
+        <button id="btnViewLineup" class="seg-btn" title="Compare all 6 ranks side-by-side">6-Piece Lineup</button>
+        <button id="btnViewBothTeams" class="seg-btn" title="Preview all 12 pieces (Rabbit & Squirrel teams)">Full 12-Piece Showcase</button>
+      </div>
+
+      <div class="export-actions">
+        <button id="btnExportCurrent" class="btn btn-secondary" title="Download binary STL of the currently selected piece">
+          ⬇ Export Current STL
+        </button>
+        <button id="btnExportTeam" class="btn btn-secondary" title="Download ZIP of all 6 unique pieces for the active team">
+          📦 Team Set (6 STLs)
+        </button>
+        <button id="btnExportAll" class="btn btn-primary" title="Download ZIP of all 12 unique STLs + print manifest">
+          ✨ Export Full Chess Set (ZIP)
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Workspace -->
+    <div class="workspace">
+      <!-- Left Sidebar: Team & Role Selection + STL Upload -->
+      <aside class="panel panel-left">
+        <section class="card">
+          <div class="card-header">
+            <h2>1. Select Team Mascot</h2>
+          </div>
+          <div class="team-grid">
+            <button id="teamBtn-rabbit" class="team-card active" data-team="rabbit">
+              <span class="team-emoji">🐇</span>
+              <span class="team-name">Team Rabbit</span>
+              <span class="team-meta" id="meta-rabbit">White / Light Side</span>
+            </button>
+            <button id="teamBtn-squirrel" class="team-card" data-team="squirrel">
+              <span class="team-emoji">🐿️</span>
+              <span class="team-name">Team Squirrel</span>
+              <span class="team-meta" id="meta-squirrel">Black / Dark Side</span>
+            </button>
+          </div>
+
+          <div class="file-upload-box">
+            <label class="file-label" for="customStlInput">
+              <span>📁 Replace <strong id="uploadTeamLabel">Rabbit</strong> STL...</span>
+              <input type="file" id="customStlInput" accept=".stl" hidden />
+            </label>
+            <button id="btnResetStl" class="btn-link" title="Restore original built-in STL">Reset</button>
+          </div>
+
+          <div class="control-group compact">
+            <label>
+              <span>Animal Facing Yaw (°)</span>
+              <span class="val" id="val-animalYaw">0°</span>
+            </label>
+            <input type="range" id="inp-animalYaw" min="-180" max="180" step="5" value="0" />
+          </div>
+          <div class="control-group compact">
+            <label>
+              <span>Target Pawn Animal Height (mm)</span>
+              <span class="val" id="val-normHeight">38 mm</span>
+            </label>
+            <input type="range" id="inp-normHeight" min="20" max="95" step="1" value="38" />
+            <small class="hint">Normalizes both teams so Rabbits & Squirrels match chess scale.</small>
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="card-header">
+            <h2>2. Select Chess Piece Role</h2>
+          </div>
+          <div class="role-grid" id="roleGrid">
+            <button class="role-btn active" data-role="pawn">
+              <span class="chess-glyph">♙</span>
+              <span class="role-title">Pawn</span>
+              <span class="role-qty">×8</span>
+            </button>
+            <button class="role-btn" data-role="rook">
+              <span class="chess-glyph">♖</span>
+              <span class="role-title">Rook</span>
+              <span class="role-qty">×2</span>
+            </button>
+            <button class="role-btn" data-role="knight">
+              <span class="chess-glyph">♘</span>
+              <span class="role-title">Knight</span>
+              <span class="role-qty">×2</span>
+            </button>
+            <button class="role-btn" data-role="bishop">
+              <span class="chess-glyph">♗</span>
+              <span class="role-title">Bishop</span>
+              <span class="role-qty">×2</span>
+            </button>
+            <button class="role-btn" data-role="queen">
+              <span class="chess-glyph">♕</span>
+              <span class="role-title">Queen</span>
+              <span class="role-qty">×1</span>
+            </button>
+            <button class="role-btn" data-role="king">
+              <span class="chess-glyph">♔</span>
+              <span class="role-title">King</span>
+              <span class="role-qty">×1</span>
+            </button>
+          </div>
+        </section>
+
+        <section class="card stats-card">
+          <div class="card-header">
+            <h2>Piece Dimensions & Print Info</h2>
+          </div>
+          <div class="stats-grid">
+            <div class="stat">
+              <span class="stat-label">Total Height</span>
+              <span class="stat-value" id="statHeight">— mm</span>
+            </div>
+            <div class="stat">
+              <span class="stat-label">Base Footprint</span>
+              <span class="stat-value" id="statWidth">— mm</span>
+            </div>
+            <div class="stat">
+              <span class="stat-label">Triangles</span>
+              <span class="stat-value" id="statTris">—</span>
+            </div>
+            <div class="stat">
+              <span class="stat-label">Set Qty</span>
+              <span class="stat-value" id="statQty">8 pcs</span>
+            </div>
+          </div>
+        </section>
+      </aside>
+
+      <!-- Center 3D Viewport -->
+      <main class="viewport-wrap">
+        <div id="canvasContainer" class="canvas-container"></div>
+
+        <!-- Floating Viewport Toolbar -->
+        <div class="viewport-toolbar">
+          <label class="toggle-pill" title="Show 3D draggable arrows on headgear in Single Piece view">
+            <input type="checkbox" id="chkGizmo" checked />
+            <span>🎯 3D Move/Rotate Gizmo</span>
+          </label>
+          <div class="gizmo-modes" id="gizmoModeBar">
+            <button id="btnGizmoTranslate" class="mini-btn active" title="Shortcut: W">Move</button>
+            <button id="btnGizmoRotate" class="mini-btn" title="Shortcut: E">Tilt</button>
+          </div>
+          <label class="toggle-pill">
+            <input type="checkbox" id="chkChessboard" checked />
+            <span>🏁 50mm Chess Square Reference</span>
+          </label>
+          <label class="toggle-pill" title="Highlights surfaces steeper than 45° overhang in red/orange (like PrusaSlicer / Bambu Studio)">
+            <input type="checkbox" id="chkOverhang" />
+            <span>🔥 FDM Overhang Check (&gt;45°)</span>
+          </label>
+          <label class="toggle-pill">
+            <input type="checkbox" id="chkWireframe" />
+            <span>🕸️ Wireframe</span>
+          </label>
+          <button id="btnResetCamera" class="mini-btn">🎥 Reset View</button>
+        </div>
+
+        <div id="statusToast" class="status-toast hidden">Ready</div>
+      </main>
+
+      <!-- Right Sidebar: Role Signifiers (Base + Headgear + Animal Scale) -->
+      <aside class="panel panel-right">
+        <!-- Animal Scaling for this Role -->
+        <section class="card">
+          <div class="card-header">
+            <h2>Animal Scale (<span class="active-role-label">Pawn</span>)</h2>
+            <button id="btnResetRole" class="btn-link" title="Reset current piece settings to defaults">Reset Piece</button>
+          </div>
+          <div class="control-group">
+            <label>
+              <span>Piece Animal Scale Multiplier</span>
+              <span class="val" id="val-animalScale">1.00×</span>
+            </label>
+            <input type="range" id="inp-animalScale" min="0.65" max="1.60" step="0.01" value="1.00" />
+          </div>
+          <div class="control-group">
+            <label>
+              <span>Animal Sink into Base (mm)</span>
+              <span class="val" id="val-animalSink">0.6 mm</span>
+            </label>
+            <input type="range" id="inp-animalSink" min="0" max="5" step="0.1" value="0.6" />
+            <small class="hint">Slight overlap ensures a strong bond with the pedestal when 3D sliced.</small>
+          </div>
+        </section>
+
+        <!-- Customizable Base Pedestal -->
+        <section class="card">
+          <div class="card-header">
+            <h2>🏛️ Pedestal Base Signifier</h2>
+            <label class="switch">
+              <input type="checkbox" id="chkBaseEnabled" />
+              <span class="slider"></span>
+            </label>
+          </div>
+
+          <div id="baseControlsBody" class="controls-body">
+            <div class="control-group">
+              <label for="selBaseStyle">Pedestal Style</label>
+              <select id="selBaseStyle">
+                <option value="none">None (Raw Pawn Footing)</option>
+                <option value="coin">Classic Turned Disc (Pawn)</option>
+                <option value="fortress">Crenelated Castle Tower (Rook)</option>
+                <option value="shield">Heraldic Shield Pedestal (Knight)</option>
+                <option value="mitre">Mitre-Fluted Column (Bishop)</option>
+                <option value="coronet">Scalloped Coronet Pedestal (Queen)</option>
+                <option value="royal">Grand Royal Crown Pedestal (King)</option>
+              </select>
+            </div>
+
+            <div class="control-row">
+              <div class="control-group">
+                <label>
+                  <span>Diameter (mm)</span>
+                  <span class="val" id="val-baseDiameter">32 mm</span>
+                </label>
+                <input type="range" id="inp-baseDiameter" min="20" max="55" step="0.5" value="32" />
+              </div>
+              <div class="control-group">
+                <label>
+                  <span>Height (mm)</span>
+                  <span class="val" id="val-baseHeight">8 mm</span>
+                </label>
+                <input type="range" id="inp-baseHeight" min="2" max="28" step="0.5" value="8" />
+              </div>
+            </div>
+
+            <div class="control-group">
+              <label>
+                <span>Collar Ring Emblem</span>
+                <select id="selBaseEmblem" class="inline-select">
+                  <option value="auto">Role Relief Badge (Front)</option>
+                  <option value="dual">Front & Back Relief Badges</option>
+                  <option value="none">No Relief Badge</option>
+                </select>
+              </label>
+            </div>
+
+            <button id="btnApplyBaseAll" class="btn btn-subtle full-width" title="Copy base diameter curve across team">
+              ↔ Sync Base Style Defaults to Both Teams
+            </button>
+          </div>
+        </section>
+
+        <!-- Customizable Headgear / Hat -->
+        <section class="card">
+          <div class="card-header">
+            <h2>👑 Headgear / Role Accessory</h2>
+            <label class="switch">
+              <input type="checkbox" id="chkHatEnabled" />
+              <span class="slider"></span>
+            </label>
+          </div>
+
+          <div id="hatControlsBody" class="controls-body">
+            <div class="control-group">
+              <label for="selHatStyle">Headgear Style</label>
+              <select id="selHatStyle">
+                <option value="none">None</option>
+                <option value="pawn_cap">Simple Beret / Acorn Cap (Pawn)</option>
+                <option value="rook_turret">Castle Battlement Crown (Rook)</option>
+                <option value="knight_helm">Chess Horse-Head Crest (Knight)</option>
+                <option value="bishop_mitre">Slotted Bishop Mitre + Cross (Bishop)</option>
+                <option value="queen_tiara">8-Pointed Pearl Coronet (Queen)</option>
+                <option value="king_crown">Arched Sovereign Cross Crown (King)</option>
+              </select>
+            </div>
+
+            <div class="btn-row">
+              <button id="btnAutoFitHat" class="btn btn-subtle">✨ Auto-Snap to Head</button>
+              <button id="btnCopyHatToRoles" class="btn btn-subtle" title="Copy X/Y/Z head anchor position to all other hats on this animal">📌 Use Position for All Hats</button>
+            </div>
+
+            <div class="control-group">
+              <label>
+                <span>Headgear Scale</span>
+                <span class="val" id="val-hatScale">1.00×</span>
+              </label>
+              <input type="range" id="inp-hatScale" min="0.3" max="2.5" step="0.02" value="1.00" />
+            </div>
+
+            <div class="control-row three-col">
+              <div class="control-group">
+                <label><span>Left/Right X</span><span class="val" id="val-hatX">0.0</span></label>
+                <input type="range" id="inp-hatX" min="-25" max="25" step="0.2" value="0" />
+              </div>
+              <div class="control-group">
+                <label><span>Fwd/Back Y</span><span class="val" id="val-hatY">0.0</span></label>
+                <input type="range" id="inp-hatY" min="-30" max="30" step="0.2" value="0" />
+              </div>
+              <div class="control-group">
+                <label><span>Height Z</span><span class="val" id="val-hatZ">35.0</span></label>
+                <input type="range" id="inp-hatZ" min="5" max="90" step="0.2" value="35" />
+              </div>
+            </div>
+
+            <div class="control-row three-col">
+              <div class="control-group">
+                <label><span>Pitch (°)</span><span class="val" id="val-hatRx">0°</span></label>
+                <input type="range" id="inp-hatRx" min="-75" max="75" step="1" value="0" />
+              </div>
+              <div class="control-group">
+                <label><span>Roll (°)</span><span class="val" id="val-hatRy">0°</span></label>
+                <input type="range" id="inp-hatRy" min="-75" max="75" step="1" value="0" />
+              </div>
+              <div class="control-group">
+                <label><span>Yaw (°)</span><span class="val" id="val-hatRz">0°</span></label>
+                <input type="range" id="inp-hatRz" min="-180" max="180" step="2" value="0" />
+              </div>
+            </div>
+          </div>
+        </section>
+      </aside>
+    </div>
+  </div>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>
