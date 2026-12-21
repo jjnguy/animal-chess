@@ -53,7 +53,7 @@ const ROLE_INFO = {
     qty: 1,
     glyph: '♕',
     baseStyle: 'coronet',
-    baseName: 'Scalloped Coronet Pedestal',
+    baseName: 'Two-Tier Pedestal',
     hatStyle: 'queen_tiara',
     hatName: '8-Pointed Coronet'
   },
@@ -62,7 +62,7 @@ const ROLE_INFO = {
     qty: 1,
     glyph: '♔',
     baseStyle: 'royal',
-    baseName: 'Grand Royal Crown Pedestal',
+    baseName: 'Two-Tier Pedestal',
     hatStyle: 'king_crown',
     hatName: 'Staunton Open Royal Crown'
   }
