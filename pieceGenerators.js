@@ -386,13 +386,16 @@ export function buildPedestalGeometry(cfg) {
       parts.push(cleanGeo(rib));
     }
   } else if (style === 'coronet') {
-    // Queen coronet pedestal: smooth concave taper + 10 self-supporting crown spires
+    // Queen tiered coronet pedestal: smooth concave taper + 10 self-supporting crown spires
     const rWaist = R * 0.80;
     const rRim = rWaist + safeFlare(H * 0.18, R * 0.08);
     parts.push(makeLathe([
       [R, 0],
       [R, H * 0.18],
       [R * 0.88, H * 0.34],
+      [R * 0.88, H * 0.42],
+      [R * 0.82, H * 0.48],
+      [R * 0.82, H * 0.56],
       [rWaist, H * 0.66],
       [rRim, H * 0.84],
       [rRim, H],
@@ -410,7 +413,7 @@ export function buildPedestalGeometry(cfg) {
       parts.push(cleanGeo(spike));
     }
   } else if (style === 'royal') {
-    // King double-tier sovereign pedestal: strict <=35° moldings + self-supporting pyramidal crown prongs
+    // King triple-tier sovereign pedestal: strict <=35° moldings + self-supporting pyramidal crown prongs
     const rMid = R * 0.84;
     const rBand = rMid + safeFlare(H * 0.12, R * 0.06);
     const rTop = rMid * 0.96 + safeFlare(H * 0.14, R * 0.07);
@@ -418,7 +421,9 @@ export function buildPedestalGeometry(cfg) {
       [R, 0],
       [R, H * 0.20],
       [rMid, H * 0.36],
-      [rMid, H * 0.48],
+      [rMid, H * 0.42],
+      [rMid * 0.96, H * 0.46],
+      [rMid * 0.96, H * 0.52],
       [rBand, H * 0.60],
       [rMid * 0.96, H * 0.72],
       [rTop, H * 0.86],
