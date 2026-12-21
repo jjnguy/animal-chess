@@ -385,71 +385,17 @@ export function buildPedestalGeometry(cfg) {
       rib.rotateY(a);
       parts.push(cleanGeo(rib));
     }
-  } else if (style === 'coronet') {
-    // Queen tiered coronet pedestal: smooth concave taper + 10 self-supporting crown spires
-    const rWaist = R * 0.80;
-    const rRim = rWaist + safeFlare(H * 0.18, R * 0.08);
-    const rUpperTier = rRim - safeFlare(H * 0.08, R * 0.08);
-    parts.push(makeLathe([
-      [R, 0],
-      [R, H * 0.18],
-      [R * 0.88, H * 0.34],
-      [R * 0.88, H * 0.42],
-      [R * 0.82, H * 0.48],
-      [R * 0.82, H * 0.56],
-      [rWaist, H * 0.66],
-      [rRim, H * 0.84],
-      [rRim, H * 0.86],
-      [rUpperTier, H * 0.86],
-      [rUpperTier, H * 0.92],
-      [rRim, H],
-      [R * 0.80, H]
-    ]));
-    // 10 upward conical crown points rooted cleanly inside the top rim (pure upward cones = 0 overhangs!)
-    const pts = 10;
-    for (let i = 0; i < pts; i++) {
-      const a = (i / pts) * Math.PI * 2;
-      const spikeH = Math.max(2.2, H * 0.24);
-      const spikeR = R * 0.085;
-      const spike = new THREE.ConeGeometry(spikeR, spikeH, 12);
-      spike.translate(0, H + spikeH * 0.38, rRim - spikeR * 0.85);
-      spike.rotateY(a);
-      parts.push(cleanGeo(spike));
-    }
-  } else if (style === 'royal') {
-    // King tiered sovereign pedestal: strict <=35° moldings + self-supporting pyramidal crown prongs
-    const rMid = R * 0.84;
-    const rBand = rMid + safeFlare(H * 0.12, R * 0.06);
-    const rTop = rMid * 0.96 + safeFlare(H * 0.14, R * 0.07);
-    const rUpperTier = rTop - safeFlare(H * 0.08, R * 0.08);
+  } else if (style === 'coronet' || style === 'royal') {
+    // Queen and king use a simple pedestal with one narrower tier on top.
     parts.push(makeLathe([
       [R, 0],
       [R, H * 0.20],
-      [rMid, H * 0.36],
-      [rMid, H * 0.42],
-      [rMid * 0.96, H * 0.46],
-      [rMid * 0.96, H * 0.52],
-      [rBand, H * 0.60],
-      [rMid * 0.96, H * 0.72],
-      [rTop, H * 0.86],
-      [rTop, H * 0.88],
-      [rUpperTier, H * 0.88],
-      [rUpperTier, H * 0.92],
-      [rTop, H],
-      [R * 0.82, H]
+      [R * 0.88, H * 0.38],
+      [R * 0.84, H * 0.76],
+      [R * 0.62, H * 0.76],
+      [R * 0.62, H * 0.96],
+      [R * 0.58, H]
     ]));
-    // 8 Pyramidal sovereign crown prongs rooted cleanly inside the upper rim (45° lower facets embedded in rim)
-    const prongs = 8;
-    for (let i = 0; i < prongs; i++) {
-      const a = (i / prongs) * Math.PI * 2;
-      const pR = R * 0.10;
-      const pH = Math.max(2.5, H * 0.25);
-      const prong = new THREE.ConeGeometry(pR, pH, 4);
-      prong.rotateY(Math.PI / 4);
-      prong.translate(0, H + pH * 0.38, rTop - pR * 0.75);
-      prong.rotateY(a);
-      parts.push(cleanGeo(prong));
-    }
   }
 
   parts.push(...buildReliefBadges(style, R * 0.94, H, cfg.baseEmblem || 'auto'));

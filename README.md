@@ -8,6 +8,6 @@ Once GitHub Pages finishes deploying, the generator is hosted at:
 
 ## Features
 - **Two Preloaded Teams + Custom STL Upload:** Rabbit vs. Squirrel out of the box, normalized to matching tournament chess heights, or swap either mascot with your own `.stl`.
-- **Support-Free FDM Pedestals & Icons:** Turned circular pedestals (*Coin*, *Fortress*, *Heraldic Shield*, *Mitre Column*, *Scalloped Coronet*, *Grand Royal*) with beveled 3D role relief icons (castle turret, horse head, bishop mitre, queen tiara, king cross pattée).
+- **Support-Free FDM Pedestals & Icons:** Turned circular pedestals (*Coin*, *Fortress*, *Heraldic Shield*, *Mitre Column*, and two-tier Queen and King bases) with beveled 3D role relief icons (castle turret, horse head, bishop mitre, queen tiara, king cross pattée).
 - **Support-Free Headgear + Live 3D Gizmo:** *Acorn Beret*, *Castle Turret*, *Chess Horse-Head Crest*, *Slotted Bishop Mitre*, *8-Pointed Queen Coronet*, and *Staunton Open Royal King Crown*, with interactive 3D Move/Tilt gizmos and a live **🔥 FDM Overhang Check (>45°)** preview shader.
 - **Slicer-Ready Binary STL & Full-Set ZIP Export:** Export single pieces, 6-piece team sets, or a full 12-piece Z-up binary STL archive with a `PRINT_MANIFEST.txt`.
