@@ -222,25 +222,19 @@
         <div id="statusToast" class="status-toast hidden">Ready</div>
       </main>
 
-      <!-- Right Sidebar: Role Signifiers (Base + Headgear + Animal Scale) -->
+      <!-- Right Sidebar: Role Signifiers (Base + Headgear) -->
       <aside id="panelRight" class="panel panel-right">
         <div class="mobile-sheet-header">
           <strong>⚙️ Customize <span class="active-role-label">Pawn</span></strong>
           <button type="button" class="sheet-close-btn" data-close-sheet>✕ Done</button>
         </div>
-        <!-- Animal Scaling for this Role -->
+        <!-- Shared animal sizing -->
         <section class="card">
           <div class="card-header">
-            <h2>Animal Scale (<span class="active-role-label">Pawn</span>)</h2>
+            <h2>Piece Settings</h2>
             <button id="btnResetRole" class="btn-link" title="Reset current piece settings to defaults">Reset Piece</button>
           </div>
-          <div class="control-group">
-            <label>
-              <span>Piece Animal Scale Multiplier</span>
-              <span class="val" id="val-animalScale">1.00×</span>
-            </label>
-            <input type="range" id="inp-animalScale" min="0.65" max="1.60" step="0.01" value="1.00" />
-          </div>
+          <small class="hint">Animals stay the same size across every role. Only pedestals and headgear vary.</small>
         </section>
 
         <!-- Shared Pedestal Base (Role-Locked & Shared Across Both Teams) -->
@@ -250,33 +244,25 @@
               <h2>🏛️ <span class="active-role-label">Pawn</span> Pedestal</h2>
               <span class="shared-badge">Shared across both teams</span>
             </div>
-            <label id="pawnBaseToggleWrap" class="switch" title="Toggle optional pedestal disc for Pawns">
-              <input type="checkbox" id="chkBaseEnabled" />
-              <span class="slider"></span>
-            </label>
           </div>
 
           <div class="locked-pill">
             <span class="locked-label">Style:</span>
             <strong id="lockedBaseName">Classic Turned Disc</strong>
           </div>
+          <div class="locked-pill">
+            <span class="locked-label">Fixed diameter:</span>
+            <strong id="lockedBaseDiameter">None</strong>
+          </div>
+          <small id="pawnBaseHint" class="hint">Pawns never have a pedestal.</small>
 
           <div id="baseControlsBody" class="controls-body">
-            <div class="control-row">
-              <div class="control-group">
-                <label>
-                  <span>Diameter (mm)</span>
-                  <span class="val" id="val-baseDiameter">32 mm</span>
-                </label>
-                <input type="range" id="inp-baseDiameter" min="20" max="55" step="0.5" value="32" />
-              </div>
-              <div class="control-group">
-                <label>
-                  <span>Height (mm)</span>
-                  <span class="val" id="val-baseHeight">8 mm</span>
-                </label>
-                <input type="range" id="inp-baseHeight" min="2" max="28" step="0.5" value="8" />
-              </div>
+            <div class="control-group">
+              <label>
+                <span>Height (mm)</span>
+                <span class="val" id="val-baseHeight">8 mm</span>
+              </label>
+              <input type="range" id="inp-baseHeight" min="2" max="28" step="0.5" value="8" />
             </div>
 
             <div class="control-group">
