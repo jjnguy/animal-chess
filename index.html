@@ -37,21 +37,28 @@
 
       <div class="export-actions">
         <button id="btnExportCurrent" class="btn btn-secondary" title="Download binary STL of the currently selected piece">
-          ⬇ Export Current STL
+          ⬇ <span class="btn-text-desktop">Export Current</span> STL
         </button>
         <button id="btnExportTeam" class="btn btn-secondary" title="Download ZIP of all 6 unique pieces for the active team">
-          📦 Team Set (6 STLs)
+          📦 Team <span class="btn-text-desktop">Set (6 STLs)</span>
         </button>
         <button id="btnExportAll" class="btn btn-primary" title="Download ZIP of all 12 unique STLs + print manifest">
-          ✨ Export Full Chess Set (ZIP)
+          ✨ <span class="btn-text-desktop">Export</span> Full Set<span class="btn-text-desktop"> (ZIP)</span>
+        </button>
+        <button id="btnToggleRightDesktop" class="btn btn-secondary desktop-only" title="Collapse or expand the right customize pane">
+          ⚙️ Customize ▸
         </button>
       </div>
     </header>
 
     <!-- Main Workspace -->
-    <div class="workspace">
+    <div id="workspaceEl" class="workspace">
       <!-- Left Sidebar: Team & Role Selection + STL Upload -->
-      <aside class="panel panel-left">
+      <aside id="panelLeft" class="panel panel-left">
+        <div class="mobile-sheet-header">
+          <strong>🐇 / 🐿️ Team, Piece &amp; Info</strong>
+          <button type="button" class="sheet-close-btn" data-close-sheet>✕ Done</button>
+        </div>
         <section class="card">
           <div class="card-header">
             <h2>1. Select Team Mascot</h2>
@@ -158,8 +165,34 @@
       </aside>
 
       <!-- Center 3D Viewport -->
-      <main class="viewport-wrap">
+      <main id="viewportWrap" class="viewport-wrap">
         <div id="canvasContainer" class="canvas-container"></div>
+
+        <!-- Mobile Portrait Quick Switcher Overlay (Team + 6 Roles right over top of 3D render!) -->
+        <div class="mobile-quick-bar">
+          <div class="mq-teams">
+            <button type="button" class="mq-team-btn active" data-team="rabbit" title="Team Rabbit">🐇</button>
+            <button type="button" class="mq-team-btn" data-team="squirrel" title="Team Squirrel">🐿️</button>
+          </div>
+          <div class="mq-roles">
+            <button type="button" class="mq-role-btn active" data-role="pawn" title="Pawn">♙</button>
+            <button type="button" class="mq-role-btn" data-role="rook" title="Rook">♖</button>
+            <button type="button" class="mq-role-btn" data-role="knight" title="Knight">♘</button>
+            <button type="button" class="mq-role-btn" data-role="bishop" title="Bishop">♗</button>
+            <button type="button" class="mq-role-btn" data-role="queen" title="Queen">♕</button>
+            <button type="button" class="mq-role-btn" data-role="king" title="King">♔</button>
+          </div>
+        </div>
+
+        <!-- Mobile Bottom Drawer Toggle Pills -->
+        <div class="mobile-drawer-bar">
+          <button type="button" id="btnMobileLeft" class="drawer-pill">
+            🐾 Team &amp; STL
+          </button>
+          <button type="button" id="btnMobileRight" class="drawer-pill drawer-pill-accent">
+            ⚙️ Customize Piece
+          </button>
+        </div>
 
         <!-- Floating Viewport Toolbar -->
         <div class="viewport-toolbar">
@@ -190,7 +223,11 @@
       </main>
 
       <!-- Right Sidebar: Role Signifiers (Base + Headgear + Animal Scale) -->
-      <aside class="panel panel-right">
+      <aside id="panelRight" class="panel panel-right">
+        <div class="mobile-sheet-header">
+          <strong>⚙️ Customize <span class="active-role-label">Pawn</span></strong>
+          <button type="button" class="sheet-close-btn" data-close-sheet>✕ Done</button>
+        </div>
         <!-- Animal Scaling for this Role -->
         <section class="card">
           <div class="card-header">

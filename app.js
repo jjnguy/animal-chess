@@ -170,6 +170,8 @@ const state = {
   showChessboard: true,
   overhangCheck: false,
   wireframe: false,
+  rightCollapsedDesktop: false,
+  mobileOpenDrawer: null, // null | 'left' | 'right'
   pedestals: createDefaultSharedPedestals(),
   teams: {
     rabbit: {
@@ -531,6 +533,10 @@ function initScene() {
   scene.add(transformControl);
 
   window.addEventListener('resize', onWindowResize);
+  if (window.ResizeObserver) {
+    const ro = new ResizeObserver(() => onWindowResize());
+    ro.observe(container);
+  }
   window.addEventListener('keydown', (e) => {
     if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
     if (e.key.toLowerCase() === 'w') setGizmoMode('translate');
@@ -802,14 +808,22 @@ function updatePieceStats() {
 }
 
 function frameCameraForMode() {
+  const container = document.getElementById('canvasContainer');
+  const aspect = container && container.clientHeight > 0
+    ? container.clientWidth / container.clientHeight
+    : 1.4;
+  // Pull camera back proportionally on narrow portrait mobile screens so horizontal lineups stay in frame!
+  const portraitPull = aspect < 1.0 ? Math.min(2.15, 1.0 / Math.max(0.46, aspect)) : 1.0;
+
   if (state.viewMode === 'single') {
-    camera.position.set(0, 68, 138);
+    const dist = 138 * (aspect < 0.85 ? 1.18 : 1.0);
+    camera.position.set(0, 68, dist);
     orbit.target.set(0, 28, 0);
   } else if (state.viewMode === 'lineup') {
-    camera.position.set(0, 115, 290);
+    camera.position.set(0, 115 * Math.sqrt(portraitPull), 290 * portraitPull);
     orbit.target.set(0, 30, -25);
   } else {
-    camera.position.set(175, 145, 250);
+    camera.position.set(175 * portraitPull, 145 * Math.sqrt(portraitPull), 250 * portraitPull);
     orbit.target.set(0, 28, 0);
   }
   orbit.update();
@@ -831,9 +845,12 @@ function syncUIFromState() {
   const team = state.teams[state.activeTeam];
   const cfg = getActiveConfig();
 
-  // Team buttons
+  // Team buttons (sidebar + mobile floating quick bar)
   document.getElementById('teamBtn-rabbit').classList.toggle('active', state.activeTeam === 'rabbit');
   document.getElementById('teamBtn-squirrel').classList.toggle('active', state.activeTeam === 'squirrel');
+  document.querySelectorAll('.mq-team-btn').forEach((btn) => {
+    btn.classList.toggle('active', btn.dataset.team === state.activeTeam);
+  });
   document.getElementById('uploadTeamLabel').textContent = team.name;
 
   document.getElementById('inp-animalYaw').value = team.animalYaw;
@@ -842,13 +859,26 @@ function syncUIFromState() {
   document.getElementById('inp-normHeight').value = state.normPawnHeight;
   document.getElementById('val-normHeight').textContent = `${state.normPawnHeight} mm`;
 
-  // Role buttons
-  document.querySelectorAll('.role-btn').forEach((btn) => {
+  // Role buttons (sidebar + mobile floating quick bar)
+  document.querySelectorAll('.role-btn, .mq-role-btn').forEach((btn) => {
     btn.classList.toggle('active', btn.dataset.role === state.activeRole);
   });
   document.querySelectorAll('.active-role-label').forEach((el) => {
     el.textContent = ROLE_INFO[state.activeRole].label;
   });
+
+  // Panel / Drawer state (desktop collapse + mobile bottom sheets)
+  const workspaceEl = document.getElementById('workspaceEl');
+  workspaceEl.classList.toggle('right-collapsed', state.rightCollapsedDesktop);
+  const btnRightDesk = document.getElementById('btnToggleRightDesktop');
+  if (btnRightDesk) {
+    btnRightDesk.textContent = state.rightCollapsedDesktop ? '⚙️ Customize ◂' : '⚙️ Customize ▸';
+  }
+  document.getElementById('panelLeft').classList.toggle('mobile-open', state.mobileOpenDrawer === 'left');
+  document.getElementById('panelRight').classList.toggle('mobile-open', state.mobileOpenDrawer === 'right');
+  document.getElementById('btnMobileLeft').classList.toggle('active', state.mobileOpenDrawer === 'left');
+  document.getElementById('btnMobileRight').classList.toggle('active', state.mobileOpenDrawer === 'right');
+  document.getElementById('btnMobileRight').textContent = `⚙️ Customize ${ROLE_INFO[state.activeRole].label}`;
 
   // View buttons
   document.getElementById('btnViewSingle').classList.toggle('active', state.viewMode === 'single');
@@ -979,8 +1009,8 @@ async function exportTeamZip(teamKeys, zipName) {
 }
 
 function bindEvents() {
-  // Team Switcher
-  document.querySelectorAll('.team-card').forEach((btn) => {
+  // Team Switcher (left sidebar + mobile floating quick bar)
+  document.querySelectorAll('.team-card, .mq-team-btn').forEach((btn) => {
     btn.addEventListener('click', () => {
       state.activeTeam = btn.dataset.team;
       syncUIFromState();
@@ -1048,13 +1078,45 @@ function bindEvents() {
     rebuildViewport();
   });
 
-  // Role Selector
-  document.querySelectorAll('.role-btn').forEach((btn) => {
+  // Role Selector (left sidebar + mobile floating quick bar)
+  document.querySelectorAll('.role-btn, .mq-role-btn').forEach((btn) => {
     btn.addEventListener('click', () => {
       state.activeRole = btn.dataset.role;
       syncUIFromState();
       rebuildViewport();
     });
+  });
+
+  // Desktop Collapsible Right Pane & Mobile Bottom-Sheet Drawers
+  document.getElementById('btnToggleRightDesktop').addEventListener('click', () => {
+    state.rightCollapsedDesktop = !state.rightCollapsedDesktop;
+    syncUIFromState();
+    onWindowResize();
+  });
+
+  document.getElementById('btnMobileLeft').addEventListener('click', () => {
+    state.mobileOpenDrawer = state.mobileOpenDrawer === 'left' ? null : 'left';
+    syncUIFromState();
+  });
+
+  document.getElementById('btnMobileRight').addEventListener('click', () => {
+    state.mobileOpenDrawer = state.mobileOpenDrawer === 'right' ? null : 'right';
+    syncUIFromState();
+  });
+
+  document.querySelectorAll('[data-close-sheet]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.mobileOpenDrawer = null;
+      syncUIFromState();
+    });
+  });
+
+  // Tap on 3D canvas dismisses open mobile drawer cleanly so user can immediately orbit/inspect
+  document.getElementById('canvasContainer').addEventListener('pointerdown', () => {
+    if (state.mobileOpenDrawer && window.innerWidth <= 960) {
+      state.mobileOpenDrawer = null;
+      syncUIFromState();
+    }
   });
 
   // View Mode Switcher
