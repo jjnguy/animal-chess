@@ -11,38 +11,134 @@ import {
 
 const ROLES = ['pawn', 'rook', 'knight', 'bishop', 'queen', 'king'];
 const ROLE_INFO = {
-  pawn:   { label: 'Pawn',   qty: 8, glyph: '♙' },
-  rook:   { label: 'Rook',   qty: 2, glyph: '♖' },
-  knight: { label: 'Knight', qty: 2, glyph: '♘' },
-  bishop: { label: 'Bishop', qty: 2, glyph: '♗' },
-  queen:  { label: 'Queen',  qty: 1, glyph: '♕' },
-  king:   { label: 'King',   qty: 1, glyph: '♔' }
+  pawn: {
+    label: 'Pawn',
+    qty: 8,
+    glyph: '♙',
+    baseStyle: 'coin',
+    baseName: 'Classic Turned Disc',
+    hatStyle: 'pawn_cap',
+    hatName: 'Simple Beret / Acorn Cap'
+  },
+  rook: {
+    label: 'Rook',
+    qty: 2,
+    glyph: '♖',
+    baseStyle: 'fortress',
+    baseName: 'Crenelated Castle Tower',
+    hatStyle: 'rook_turret',
+    hatName: 'Castle Battlement Crown'
+  },
+  knight: {
+    label: 'Knight',
+    qty: 2,
+    glyph: '♘',
+    baseStyle: 'shield',
+    baseName: 'Heraldic Shield Pedestal',
+    hatStyle: 'knight_helm',
+    hatName: 'Chess Horse-Head Crest'
+  },
+  bishop: {
+    label: 'Bishop',
+    qty: 2,
+    glyph: '♗',
+    baseStyle: 'mitre',
+    baseName: 'Mitre-Fluted Column',
+    hatStyle: 'bishop_mitre',
+    hatName: 'Slotted Bishop Mitre + Cross'
+  },
+  queen: {
+    label: 'Queen',
+    qty: 1,
+    glyph: '♕',
+    baseStyle: 'coronet',
+    baseName: 'Scalloped Coronet Pedestal',
+    hatStyle: 'queen_tiara',
+    hatName: '8-Pointed Coronet'
+  },
+  king: {
+    label: 'King',
+    qty: 1,
+    glyph: '♔',
+    baseStyle: 'royal',
+    baseName: 'Grand Royal Crown Pedestal',
+    hatStyle: 'king_crown',
+    hatName: 'Staunton Open Royal Crown'
+  }
 };
 
 /**
- * Default per-role recipes so out-of-the-box every piece has a distinct Staunton height tier,
- * themed pedestal base, and role headgear!
- * Notice Pawn defaults to raw animal (baseEnabled: false, hatEnabled: false) per user prompt
- * ("use those directly for the pawns"), while still letting the user toggle Pawn base/hat on with one click!
+ * Shared per-role pedestal configuration (shared across both sides/animals/colors!).
+ * Each role is locked to its own dedicated pedestal style.
+ * Pawn defaults to raw animal (baseEnabled: false), while Rook..King always use their dedicated pedestal.
+ */
+function createDefaultSharedPedestals() {
+  return {
+    pawn: {
+      baseEnabled: false,
+      baseStyle: ROLE_INFO.pawn.baseStyle,
+      baseDiameter: 28,
+      baseHeight: 5.5,
+      baseEmblem: 'auto',
+      animalSink: 0.6
+    },
+    rook: {
+      baseEnabled: true,
+      baseStyle: ROLE_INFO.rook.baseStyle,
+      baseDiameter: 32,
+      baseHeight: 9.0,
+      baseEmblem: 'auto',
+      animalSink: 0.6
+    },
+    knight: {
+      baseEnabled: true,
+      baseStyle: ROLE_INFO.knight.baseStyle,
+      baseDiameter: 32,
+      baseHeight: 9.5,
+      baseEmblem: 'auto',
+      animalSink: 0.6
+    },
+    bishop: {
+      baseEnabled: true,
+      baseStyle: ROLE_INFO.bishop.baseStyle,
+      baseDiameter: 33,
+      baseHeight: 11.0,
+      baseEmblem: 'auto',
+      animalSink: 0.6
+    },
+    queen: {
+      baseEnabled: true,
+      baseStyle: ROLE_INFO.queen.baseStyle,
+      baseDiameter: 36,
+      baseHeight: 13.0,
+      baseEmblem: 'auto',
+      animalSink: 0.6
+    },
+    king: {
+      baseEnabled: true,
+      baseStyle: ROLE_INFO.king.baseStyle,
+      baseDiameter: 38,
+      baseHeight: 15.0,
+      baseEmblem: 'auto',
+      animalSink: 0.6
+    }
+  };
+}
+
+/**
+ * Per-team, per-role animal scale & headgear placement recipes.
+ * Each role is locked to its own corresponding headgear style!
+ * Pawn defaults to hatEnabled: false ("use those directly for the pawns"), while Rook..King always wear their role hat.
  */
 function createDefaultRoleConfigs(teamKey) {
-  // Tailored head anchor coordinates derived from scanning Rabbit.STL & Squirrel.STL
-  // Coordinates are in normalized pawn-height (40mm) animal space before animalScale!
-  // FDM-friendly upright tilt (<=10° on Rabbit, <=4° on Squirrel) so combined overhang stays <45°!
   const headPreset = teamKey === 'rabbit'
     ? { x: 0.0, y: 3.1, z: 24.4, rx: 8, ry: 0, rz: 0, hScale: 0.68 }
     : { x: 0.0, y: 5.4, z: 37.6, rx: 4, ry: 0, rz: 0, hScale: 0.80 };
 
-  const makeRole = (overrides) => ({
+  const makeRole = (roleKey, overrides) => ({
     animalScale: 1.0,
-    animalSink: 0.6,
-    baseEnabled: true,
-    baseStyle: 'coin',
-    baseDiameter: 30,
-    baseHeight: 7,
-    baseEmblem: 'auto',
-    hatEnabled: true,
-    hatStyle: 'pawn_cap',
+    hatEnabled: roleKey !== 'pawn',
+    hatStyle: ROLE_INFO[roleKey].hatStyle,
     hatScale: headPreset.hScale,
     hatX: headPreset.x,
     hatY: headPreset.y,
@@ -54,60 +150,12 @@ function createDefaultRoleConfigs(teamKey) {
   });
 
   return {
-    pawn: makeRole({
-      animalScale: 1.00,
-      baseEnabled: false, // Direct animal STL for pawns by default!
-      baseStyle: 'coin',
-      baseDiameter: 28,
-      baseHeight: 5.5,
-      hatEnabled: false,
-      hatStyle: 'pawn_cap'
-    }),
-    rook: makeRole({
-      animalScale: 1.05,
-      baseEnabled: true,
-      baseStyle: 'fortress',
-      baseDiameter: 32,
-      baseHeight: 9.0,
-      hatEnabled: true,
-      hatStyle: 'rook_turret'
-    }),
-    knight: makeRole({
-      animalScale: 1.08,
-      baseEnabled: true,
-      baseStyle: 'shield',
-      baseDiameter: 32,
-      baseHeight: 9.5,
-      hatEnabled: true,
-      hatStyle: 'knight_helm'
-    }),
-    bishop: makeRole({
-      animalScale: 1.12,
-      baseEnabled: true,
-      baseStyle: 'mitre',
-      baseDiameter: 33,
-      baseHeight: 11.0,
-      hatEnabled: true,
-      hatStyle: 'bishop_mitre'
-    }),
-    queen: makeRole({
-      animalScale: 1.20,
-      baseEnabled: true,
-      baseStyle: 'coronet',
-      baseDiameter: 36,
-      baseHeight: 13.0,
-      hatEnabled: true,
-      hatStyle: 'queen_tiara'
-    }),
-    king: makeRole({
-      animalScale: 1.26,
-      baseEnabled: true,
-      baseStyle: 'royal',
-      baseDiameter: 38,
-      baseHeight: 15.0,
-      hatEnabled: true,
-      hatStyle: 'king_crown'
-    })
+    pawn:   makeRole('pawn',   { animalScale: 1.00, hatEnabled: false }),
+    rook:   makeRole('rook',   { animalScale: 1.05 }),
+    knight: makeRole('knight', { animalScale: 1.08 }),
+    bishop: makeRole('bishop', { animalScale: 1.12 }),
+    queen:  makeRole('queen',  { animalScale: 1.20 }),
+    king:   makeRole('king',   { animalScale: 1.26 })
   };
 }
 
@@ -122,6 +170,7 @@ const state = {
   showChessboard: true,
   overhangCheck: false,
   wireframe: false,
+  pedestals: createDefaultSharedPedestals(),
   teams: {
     rabbit: {
       name: 'Rabbit',
@@ -539,28 +588,44 @@ function getActiveConfig() {
   return state.teams[state.activeTeam].roles[state.activeRole];
 }
 
+function getActivePedestal() {
+  return state.pedestals[state.activeRole];
+}
+
 /**
  * Constructs a single chess piece (Group for viewport OR baked BufferGeometries for STL export).
  */
 function assembleChessPiece(teamKey, roleKey, forExport = false) {
   const team = state.teams[teamKey];
   const cfg = team.roles[roleKey];
+  const ped = state.pedestals[roleKey];
+  const roleInfo = ROLE_INFO[roleKey];
   if (!team.rawGeo) return null;
+
+  // Enforce strict role-locked pedestal & headgear styles
+  const baseEnabled = roleKey === 'pawn' ? ped.baseEnabled : true;
+  const hatEnabled = roleKey === 'pawn' ? cfg.hatEnabled : true;
 
   const pawnScale = state.normPawnHeight / team.nativeHeight;
   const totalAnimalScale = pawnScale * cfg.animalScale;
-  const pedestalTopY = (cfg.baseEnabled && cfg.baseStyle !== 'none') ? cfg.baseHeight : 0;
-  const animalBaseY = Math.max(0, pedestalTopY - (pedestalTopY > 0 ? cfg.animalSink : 0));
+  const pedestalTopY = baseEnabled ? ped.baseHeight : 0;
+  const animalBaseY = Math.max(0, pedestalTopY - (pedestalTopY > 0 ? ped.animalSink : 0));
 
-  // 1. Pedestal Base
-  const baseGeo = buildPedestalGeometry(cfg);
+  // 1. Shared Pedestal Base (locked to role's baseStyle)
+  const baseGeo = buildPedestalGeometry({
+    baseEnabled,
+    baseStyle: roleInfo.baseStyle,
+    baseDiameter: ped.baseDiameter,
+    baseHeight: ped.baseHeight,
+    baseEmblem: ped.baseEmblem
+  });
 
   // 2. Animal Mesh
   let animalGeo = team.rawGeo;
   const yawRad = THREE.MathUtils.degToRad(team.animalYaw);
 
-  // 3. Headgear
-  const hatRawGeo = cfg.hatEnabled ? buildHeadgearGeometry(cfg.hatStyle) : null;
+  // 3. Headgear (locked to role's hatStyle)
+  const hatRawGeo = hatEnabled ? buildHeadgearGeometry(roleInfo.hatStyle) : null;
   const hatWorldScale = cfg.hatScale * cfg.animalScale * (state.normPawnHeight / 40);
   const hatPosX = cfg.hatX * cfg.animalScale * (state.normPawnHeight / 40);
   const hatPosZ = cfg.hatY * cfg.animalScale * (state.normPawnHeight / 40);
@@ -790,33 +855,43 @@ function syncUIFromState() {
   document.getElementById('btnViewLineup').classList.toggle('active', state.viewMode === 'lineup');
   document.getElementById('btnViewBothTeams').classList.toggle('active', state.viewMode === 'both');
 
-  // Right sidebar
-  document.getElementById('chkBaseEnabled').checked = cfg.baseEnabled;
-  document.getElementById('baseControlsBody').classList.toggle('disabled', !cfg.baseEnabled);
-  document.getElementById('selBaseStyle').value = cfg.baseStyle;
-  document.getElementById('selBaseEmblem').value = cfg.baseEmblem;
+  // Right sidebar: role-locked pedestal (shared across both teams) & role-locked headgear
+  const ped = getActivePedestal();
+  const roleInfo = ROLE_INFO[state.activeRole];
+  const isPawn = state.activeRole === 'pawn';
 
-  document.getElementById('chkHatEnabled').checked = cfg.hatEnabled;
-  document.getElementById('hatControlsBody').classList.toggle('disabled', !cfg.hatEnabled);
-  document.getElementById('selHatStyle').value = cfg.hatStyle;
+  const baseEnabled = isPawn ? ped.baseEnabled : true;
+  const hatEnabled = isPawn ? cfg.hatEnabled : true;
+
+  document.getElementById('pawnBaseToggleWrap').classList.toggle('hidden-control', !isPawn);
+  document.getElementById('chkBaseEnabled').checked = baseEnabled;
+  document.getElementById('baseControlsBody').classList.toggle('disabled', !baseEnabled);
+  document.getElementById('lockedBaseName').textContent = roleInfo.baseName;
+  document.getElementById('selBaseEmblem').value = ped.baseEmblem;
+
+  document.getElementById('pawnHatToggleWrap').classList.toggle('hidden-control', !isPawn);
+  document.getElementById('chkHatEnabled').checked = hatEnabled;
+  document.getElementById('hatControlsBody').classList.toggle('disabled', !hatEnabled);
+  document.getElementById('lockedHatName').textContent = roleInfo.hatName;
 
   syncRightPanelValuesOnly();
 }
 
 function syncRightPanelValuesOnly() {
   const cfg = getActiveConfig();
+  const ped = getActivePedestal();
 
   document.getElementById('inp-animalScale').value = cfg.animalScale;
   document.getElementById('val-animalScale').textContent = `${cfg.animalScale.toFixed(2)}×`;
 
-  document.getElementById('inp-animalSink').value = cfg.animalSink;
-  document.getElementById('val-animalSink').textContent = `${cfg.animalSink.toFixed(1)} mm`;
+  document.getElementById('inp-animalSink').value = ped.animalSink;
+  document.getElementById('val-animalSink').textContent = `${ped.animalSink.toFixed(1)} mm`;
 
-  document.getElementById('inp-baseDiameter').value = cfg.baseDiameter;
-  document.getElementById('val-baseDiameter').textContent = `${cfg.baseDiameter} mm`;
+  document.getElementById('inp-baseDiameter').value = ped.baseDiameter;
+  document.getElementById('val-baseDiameter').textContent = `${ped.baseDiameter} mm`;
 
-  document.getElementById('inp-baseHeight').value = cfg.baseHeight;
-  document.getElementById('val-baseHeight').textContent = `${cfg.baseHeight} mm`;
+  document.getElementById('inp-baseHeight').value = ped.baseHeight;
+  document.getElementById('val-baseHeight').textContent = `${ped.baseHeight} mm`;
 
   document.getElementById('inp-hatScale').value = cfg.hatScale;
   document.getElementById('val-hatScale').textContent = `${cfg.hatScale.toFixed(2)}×`;
@@ -1020,15 +1095,17 @@ function bindEvents() {
 
   // Right Panel Controls
   document.getElementById('btnResetRole').addEventListener('click', () => {
-    const fresh = createDefaultRoleConfigs(state.activeTeam)[state.activeRole];
-    state.teams[state.activeTeam].roles[state.activeRole] = fresh;
+    const freshRole = createDefaultRoleConfigs(state.activeTeam)[state.activeRole];
+    const freshPed = createDefaultSharedPedestals()[state.activeRole];
+    state.teams[state.activeTeam].roles[state.activeRole] = freshRole;
+    state.pedestals[state.activeRole] = freshPed;
     autoDetectHeadPlacement(state.activeTeam, state.activeRole);
     syncUIFromState();
     rebuildViewport();
     showToast(`Reset ${ROLE_INFO[state.activeRole].label} to defaults`);
   });
 
-  const bindCfgSlider = (id, prop) => {
+  const bindRoleSlider = (id, prop) => {
     document.getElementById(id).addEventListener('input', (e) => {
       getActiveConfig()[prop] = Number(e.target.value);
       syncRightPanelValuesOnly();
@@ -1036,72 +1113,41 @@ function bindEvents() {
     });
   };
 
-  bindCfgSlider('inp-animalScale', 'animalScale');
-  bindCfgSlider('inp-animalSink', 'animalSink');
-  bindCfgSlider('inp-baseDiameter', 'baseDiameter');
-  bindCfgSlider('inp-baseHeight', 'baseHeight');
-  bindCfgSlider('inp-hatScale', 'hatScale');
-  bindCfgSlider('inp-hatX', 'hatX');
-  bindCfgSlider('inp-hatY', 'hatY');
-  bindCfgSlider('inp-hatZ', 'hatZ');
-  bindCfgSlider('inp-hatRx', 'hatRx');
-  bindCfgSlider('inp-hatRy', 'hatRy');
-  bindCfgSlider('inp-hatRz', 'hatRz');
+  const bindPedestalSlider = (id, prop) => {
+    document.getElementById(id).addEventListener('input', (e) => {
+      getActivePedestal()[prop] = Number(e.target.value);
+      syncRightPanelValuesOnly();
+      rebuildViewport();
+    });
+  };
+
+  bindRoleSlider('inp-animalScale', 'animalScale');
+  bindPedestalSlider('inp-animalSink', 'animalSink');
+  bindPedestalSlider('inp-baseDiameter', 'baseDiameter');
+  bindPedestalSlider('inp-baseHeight', 'baseHeight');
+  bindRoleSlider('inp-hatScale', 'hatScale');
+  bindRoleSlider('inp-hatX', 'hatX');
+  bindRoleSlider('inp-hatY', 'hatY');
+  bindRoleSlider('inp-hatZ', 'hatZ');
+  bindRoleSlider('inp-hatRx', 'hatRx');
+  bindRoleSlider('inp-hatRy', 'hatRy');
+  bindRoleSlider('inp-hatRz', 'hatRz');
 
   document.getElementById('chkBaseEnabled').addEventListener('change', (e) => {
-    const cfg = getActiveConfig();
-    cfg.baseEnabled = e.target.checked;
-    if (cfg.baseEnabled && cfg.baseStyle === 'none') {
-      cfg.baseStyle = 'coin';
-    }
-    syncUIFromState();
-    rebuildViewport();
-  });
-
-  document.getElementById('selBaseStyle').addEventListener('change', (e) => {
-    const cfg = getActiveConfig();
-    cfg.baseStyle = e.target.value;
-    if (cfg.baseStyle === 'none') cfg.baseEnabled = false;
+    if (state.activeRole !== 'pawn') return;
+    getActivePedestal().baseEnabled = e.target.checked;
     syncUIFromState();
     rebuildViewport();
   });
 
   document.getElementById('selBaseEmblem').addEventListener('change', (e) => {
-    getActiveConfig().baseEmblem = e.target.value;
-    rebuildViewport();
-  });
-
-  document.getElementById('btnApplyBaseAll').addEventListener('click', () => {
-    const otherTeam = state.activeTeam === 'rabbit' ? 'squirrel' : 'rabbit';
-    for (const r of ROLES) {
-      const src = state.teams[state.activeTeam].roles[r];
-      const dst = state.teams[otherTeam].roles[r];
-      dst.baseEnabled = src.baseEnabled;
-      dst.baseStyle = src.baseStyle;
-      dst.baseDiameter = src.baseDiameter;
-      dst.baseHeight = src.baseHeight;
-      dst.baseEmblem = src.baseEmblem;
-      dst.animalScale = src.animalScale;
-      dst.animalSink = src.animalSink;
-    }
-    showToast(`Synced pedestal base styles & heights from ${state.teams[state.activeTeam].name} to ${state.teams[otherTeam].name}!`);
+    getActivePedestal().baseEmblem = e.target.value;
     rebuildViewport();
   });
 
   document.getElementById('chkHatEnabled').addEventListener('change', (e) => {
-    const cfg = getActiveConfig();
-    cfg.hatEnabled = e.target.checked;
-    if (cfg.hatEnabled && cfg.hatStyle === 'none') {
-      cfg.hatStyle = 'pawn_cap';
-    }
-    syncUIFromState();
-    rebuildViewport();
-  });
-
-  document.getElementById('selHatStyle').addEventListener('change', (e) => {
-    const cfg = getActiveConfig();
-    cfg.hatStyle = e.target.value;
-    if (cfg.hatStyle === 'none') cfg.hatEnabled = false;
+    if (state.activeRole !== 'pawn') return;
+    getActiveConfig().hatEnabled = e.target.checked;
     syncUIFromState();
     rebuildViewport();
   });

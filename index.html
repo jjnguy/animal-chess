@@ -204,40 +204,27 @@
             </label>
             <input type="range" id="inp-animalScale" min="0.65" max="1.60" step="0.01" value="1.00" />
           </div>
-          <div class="control-group">
-            <label>
-              <span>Animal Sink into Base (mm)</span>
-              <span class="val" id="val-animalSink">0.6 mm</span>
-            </label>
-            <input type="range" id="inp-animalSink" min="0" max="5" step="0.1" value="0.6" />
-            <small class="hint">Slight overlap ensures a strong bond with the pedestal when 3D sliced.</small>
-          </div>
         </section>
 
-        <!-- Customizable Base Pedestal -->
+        <!-- Shared Pedestal Base (Role-Locked & Shared Across Both Teams) -->
         <section class="card">
           <div class="card-header">
-            <h2>🏛️ Pedestal Base Signifier</h2>
-            <label class="switch">
+            <div>
+              <h2>🏛️ <span class="active-role-label">Pawn</span> Pedestal</h2>
+              <span class="shared-badge">Shared across both teams</span>
+            </div>
+            <label id="pawnBaseToggleWrap" class="switch" title="Toggle optional pedestal disc for Pawns">
               <input type="checkbox" id="chkBaseEnabled" />
               <span class="slider"></span>
             </label>
           </div>
 
-          <div id="baseControlsBody" class="controls-body">
-            <div class="control-group">
-              <label for="selBaseStyle">Pedestal Style</label>
-              <select id="selBaseStyle">
-                <option value="none">None (Raw Pawn Footing)</option>
-                <option value="coin">Classic Turned Disc (Pawn)</option>
-                <option value="fortress">Crenelated Castle Tower (Rook)</option>
-                <option value="shield">Heraldic Shield Pedestal (Knight)</option>
-                <option value="mitre">Mitre-Fluted Column (Bishop)</option>
-                <option value="coronet">Scalloped Coronet Pedestal (Queen)</option>
-                <option value="royal">Grand Royal Crown Pedestal (King)</option>
-              </select>
-            </div>
+          <div class="locked-pill">
+            <span class="locked-label">Style:</span>
+            <strong id="lockedBaseName">Classic Turned Disc</strong>
+          </div>
 
+          <div id="baseControlsBody" class="controls-body">
             <div class="control-row">
               <div class="control-group">
                 <label>
@@ -257,48 +244,45 @@
 
             <div class="control-group">
               <label>
-                <span>Collar Ring Emblem</span>
+                <span>Animal Sink into Base</span>
+                <span class="val" id="val-animalSink">0.6 mm</span>
+              </label>
+              <input type="range" id="inp-animalSink" min="0" max="5" step="0.1" value="0.6" />
+              <small class="hint">Slight overlap ensures a strong bond with the pedestal when 3D sliced.</small>
+            </div>
+
+            <div class="control-group">
+              <label>
+                <span>Pedestal Icon Frame</span>
                 <select id="selBaseEmblem" class="inline-select">
-                  <option value="auto">Role Relief Badge (Front)</option>
-                  <option value="dual">Front & Back Relief Badges</option>
-                  <option value="none">No Relief Badge</option>
+                  <option value="auto">Front Icon Frame</option>
+                  <option value="dual">Front &amp; Back Icon Frames</option>
+                  <option value="none">No Icon Frame</option>
                 </select>
               </label>
             </div>
-
-            <button id="btnApplyBaseAll" class="btn btn-subtle full-width" title="Copy base diameter curve across team">
-              ↔ Sync Base Style Defaults to Both Teams
-            </button>
           </div>
         </section>
 
-        <!-- Customizable Headgear / Hat -->
+        <!-- Role-Locked Headgear / Hat (Per-Animal Orientation & Scale) -->
         <section class="card">
           <div class="card-header">
-            <h2>👑 Headgear / Role Accessory</h2>
-            <label class="switch">
+            <h2>👑 <span class="active-role-label">Pawn</span> Headgear</h2>
+            <label id="pawnHatToggleWrap" class="switch" title="Toggle optional cap for Pawns">
               <input type="checkbox" id="chkHatEnabled" />
               <span class="slider"></span>
             </label>
           </div>
 
-          <div id="hatControlsBody" class="controls-body">
-            <div class="control-group">
-              <label for="selHatStyle">Headgear Style</label>
-              <select id="selHatStyle">
-                <option value="none">None</option>
-                <option value="pawn_cap">Simple Beret / Acorn Cap (Pawn)</option>
-                <option value="rook_turret">Castle Battlement Crown (Rook)</option>
-                <option value="knight_helm">Chess Horse-Head Crest (Knight)</option>
-                <option value="bishop_mitre">Slotted Bishop Mitre + Cross (Bishop)</option>
-                <option value="queen_tiara">8-Pointed Pearl Coronet (Queen)</option>
-                <option value="king_crown">Arched Sovereign Cross Crown (King)</option>
-              </select>
-            </div>
+          <div class="locked-pill">
+            <span class="locked-label">Hat:</span>
+            <strong id="lockedHatName">Simple Beret / Acorn Cap</strong>
+          </div>
 
+          <div id="hatControlsBody" class="controls-body">
             <div class="btn-row">
               <button id="btnAutoFitHat" class="btn btn-subtle">✨ Auto-Snap to Head</button>
-              <button id="btnCopyHatToRoles" class="btn btn-subtle" title="Copy X/Y/Z head anchor position to all other hats on this animal">📌 Use Position for All Hats</button>
+              <button id="btnCopyHatToRoles" class="btn btn-subtle" title="Copy X/Y/Z head anchor position &amp; tilt to all other hats on this animal">📌 Use Position for All Hats</button>
             </div>
 
             <div class="control-group">
