@@ -594,10 +594,19 @@ function getActivePedestal() {
 function getAnimalScale(team) {
   const targetScale = state.normPawnHeight / team.nativeHeight;
   team.rawGeo.computeBoundingBox();
-  const size = new THREE.Vector3();
-  team.rawGeo.boundingBox.getSize(size);
-  const footprint = Math.max(size.x, size.z);
-  return footprint > 0 ? Math.min(targetScale, MAX_PIECE_FOOTPRINT / footprint) : targetScale;
+  const yaw = THREE.MathUtils.degToRad(team.animalYaw);
+  const rotatedBounds = team.rawGeo.boundingBox.clone().applyMatrix4(
+    new THREE.Matrix4().makeRotationY(yaw)
+  );
+  const reach = Math.max(
+    Math.abs(rotatedBounds.min.x),
+    Math.abs(rotatedBounds.max.x),
+    Math.abs(rotatedBounds.min.z),
+    Math.abs(rotatedBounds.max.z)
+  );
+  return reach > 0
+    ? Math.min(targetScale, MAX_PIECE_FOOTPRINT / (2 * reach))
+    : targetScale;
 }
 
 /**
@@ -634,9 +643,9 @@ function assembleChessPiece(teamKey, roleKey, forExport = false) {
 
   // 3. Headgear (locked to role's hatStyle)
   const hatRawGeo = hatEnabled ? buildHeadgearGeometry(roleInfo.hatStyle) : null;
-  const hatWorldScale = cfg.hatScale * animalFactor;
-  const hatPosX = cfg.hatX * animalFactor;
-  const hatPosZ = cfg.hatY * animalFactor;
+  let hatWorldScale = cfg.hatScale * animalFactor;
+  let hatPosX = cfg.hatX * animalFactor;
+  let hatPosZ = cfg.hatY * animalFactor;
   const hatPosY = animalBaseY + cfg.hatZ * animalFactor;
 
   const hatEuler = new THREE.Euler(
@@ -645,6 +654,53 @@ function assembleChessPiece(teamKey, roleKey, forExport = false) {
     THREE.MathUtils.degToRad(cfg.hatRy),
     'YXZ'
   );
+
+  if (hatRawGeo) {
+    const fixedBounds = new THREE.Box3();
+    if (baseGeo) {
+      baseGeo.computeBoundingBox();
+      fixedBounds.union(baseGeo.boundingBox);
+    }
+
+    team.rawGeo.computeBoundingBox();
+    const animalBounds = team.rawGeo.boundingBox.clone();
+    const animalTransform = new THREE.Matrix4().compose(
+      new THREE.Vector3(0, animalBaseY, 0),
+      new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), yawRad),
+      new THREE.Vector3(totalAnimalScale, totalAnimalScale, totalAnimalScale)
+    );
+    fixedBounds.union(animalBounds.applyMatrix4(animalTransform));
+
+    hatRawGeo.computeBoundingBox();
+    const hatRotation = new THREE.Matrix4().makeRotationFromEuler(hatEuler);
+    const rotatedHatBounds = hatRawGeo.boundingBox.clone().applyMatrix4(hatRotation);
+    const hatSize = new THREE.Vector3();
+    rotatedHatBounds.getSize(hatSize);
+    const hatFootprint = Math.max(hatSize.x, hatSize.z);
+    if (hatFootprint > 0) {
+      hatWorldScale = Math.min(hatWorldScale, MAX_PIECE_FOOTPRINT / hatFootprint);
+    }
+
+    const fixedSize = new THREE.Vector3();
+    fixedBounds.getSize(fixedSize);
+    const extraX = Math.max(0, MAX_PIECE_FOOTPRINT - fixedSize.x) / 2;
+    const extraZ = Math.max(0, MAX_PIECE_FOOTPRINT - fixedSize.z) / 2;
+    const minX = fixedBounds.min.x - extraX;
+    const maxX = fixedBounds.max.x + extraX;
+    const minZ = fixedBounds.min.z - extraZ;
+    const maxZ = fixedBounds.max.z + extraZ;
+
+    hatPosX = THREE.MathUtils.clamp(
+      hatPosX,
+      minX - rotatedHatBounds.min.x * hatWorldScale,
+      maxX - rotatedHatBounds.max.x * hatWorldScale
+    );
+    hatPosZ = THREE.MathUtils.clamp(
+      hatPosZ,
+      minZ - rotatedHatBounds.min.z * hatWorldScale,
+      maxZ - rotatedHatBounds.max.z * hatWorldScale
+    );
+  }
 
   if (forExport) {
     const outGeos = [];
