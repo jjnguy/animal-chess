@@ -10,6 +10,7 @@ import {
 } from './pieceGenerators.js';
 
 const ROLES = ['pawn', 'rook', 'knight', 'bishop', 'queen', 'king'];
+const MAX_PIECE_FOOTPRINT = 50;
 const ROLE_INFO = {
   pawn: {
     label: 'Pawn',
@@ -70,12 +71,11 @@ const ROLE_INFO = {
 /**
  * Shared per-role pedestal configuration (shared across both sides/animals/colors!).
  * Each role is locked to its own dedicated pedestal style.
- * Pawn defaults to raw animal (baseEnabled: false), while Rook..King always use their dedicated pedestal.
+ * Pawns never use a pedestal; Rook..King always use their dedicated pedestal.
  */
 function createDefaultSharedPedestals() {
   return {
     pawn: {
-      baseEnabled: false,
       baseStyle: ROLE_INFO.pawn.baseStyle,
       baseDiameter: 28,
       baseHeight: 5.5,
@@ -83,41 +83,36 @@ function createDefaultSharedPedestals() {
       animalSink: 0.6
     },
     rook: {
-      baseEnabled: true,
       baseStyle: ROLE_INFO.rook.baseStyle,
-      baseDiameter: 32,
+      baseDiameter: 40,
       baseHeight: 9.0,
       baseEmblem: 'auto',
       animalSink: 0.6
     },
     knight: {
-      baseEnabled: true,
       baseStyle: ROLE_INFO.knight.baseStyle,
-      baseDiameter: 32,
+      baseDiameter: 40,
       baseHeight: 9.5,
       baseEmblem: 'auto',
       animalSink: 0.6
     },
     bishop: {
-      baseEnabled: true,
       baseStyle: ROLE_INFO.bishop.baseStyle,
-      baseDiameter: 33,
+      baseDiameter: 40,
       baseHeight: 11.0,
       baseEmblem: 'auto',
       animalSink: 0.6
     },
     queen: {
-      baseEnabled: true,
       baseStyle: ROLE_INFO.queen.baseStyle,
-      baseDiameter: 36,
+      baseDiameter: 50,
       baseHeight: 13.0,
       baseEmblem: 'auto',
       animalSink: 0.6
     },
     king: {
-      baseEnabled: true,
       baseStyle: ROLE_INFO.king.baseStyle,
-      baseDiameter: 38,
+      baseDiameter: 50,
       baseHeight: 15.0,
       baseEmblem: 'auto',
       animalSink: 0.6
@@ -126,7 +121,7 @@ function createDefaultSharedPedestals() {
 }
 
 /**
- * Per-team, per-role animal scale & headgear placement recipes.
+ * Per-team, per-role headgear placement recipes.
  * Each role is locked to its own corresponding headgear style!
  * Pawn defaults to hatEnabled: false ("use those directly for the pawns"), while Rook..King always wear their role hat.
  */
@@ -135,8 +130,7 @@ function createDefaultRoleConfigs(teamKey) {
     ? { x: 0.0, y: 3.1, z: 24.4, rx: 8, ry: 0, rz: 0, hScale: 0.68 }
     : { x: 0.0, y: 5.4, z: 37.6, rx: 4, ry: 0, rz: 0, hScale: 0.80 };
 
-  const makeRole = (roleKey, overrides) => ({
-    animalScale: 1.0,
+  const makeRole = (roleKey) => ({
     hatEnabled: roleKey !== 'pawn',
     hatStyle: ROLE_INFO[roleKey].hatStyle,
     hatScale: headPreset.hScale,
@@ -145,17 +139,16 @@ function createDefaultRoleConfigs(teamKey) {
     hatZ: headPreset.z,
     hatRx: headPreset.rx,
     hatRy: headPreset.ry,
-    hatRz: headPreset.rz,
-    ...overrides
+    hatRz: headPreset.rz
   });
 
   return {
-    pawn:   makeRole('pawn',   { animalScale: 1.00, hatEnabled: false }),
-    rook:   makeRole('rook',   { animalScale: 1.05 }),
-    knight: makeRole('knight', { animalScale: 1.08 }),
-    bishop: makeRole('bishop', { animalScale: 1.12 }),
-    queen:  makeRole('queen',  { animalScale: 1.20 }),
-    king:   makeRole('king',   { animalScale: 1.26 })
+    pawn:   { ...makeRole('pawn'), hatEnabled: false },
+    rook:   makeRole('rook'),
+    knight: makeRole('knight'),
+    bishop: makeRole('bishop'),
+    queen:  makeRole('queen'),
+    king:   makeRole('king')
   };
 }
 
@@ -348,7 +341,7 @@ function autoDetectHeadPlacement(teamKey, roleKey) {
   const team = state.teams[teamKey];
   if (!team.rawGeo) return;
 
-  const normFactor = state.normPawnHeight / team.nativeHeight;
+  const normFactor = 40 / team.nativeHeight;
   const yawRad = THREE.MathUtils.degToRad(team.animalYaw);
   const cosY = Math.cos(yawRad);
   const sinY = Math.sin(yawRad);
@@ -598,6 +591,24 @@ function getActivePedestal() {
   return state.pedestals[state.activeRole];
 }
 
+function getAnimalScale(team) {
+  const targetScale = state.normPawnHeight / team.nativeHeight;
+  team.rawGeo.computeBoundingBox();
+  const yaw = THREE.MathUtils.degToRad(team.animalYaw);
+  const rotatedBounds = team.rawGeo.boundingBox.clone().applyMatrix4(
+    new THREE.Matrix4().makeRotationY(yaw)
+  );
+  const reach = Math.max(
+    Math.abs(rotatedBounds.min.x),
+    Math.abs(rotatedBounds.max.x),
+    Math.abs(rotatedBounds.min.z),
+    Math.abs(rotatedBounds.max.z)
+  );
+  return reach > 0
+    ? Math.min(targetScale, MAX_PIECE_FOOTPRINT / (2 * reach))
+    : targetScale;
+}
+
 /**
  * Constructs a single chess piece (Group for viewport OR baked BufferGeometries for STL export).
  */
@@ -609,11 +620,11 @@ function assembleChessPiece(teamKey, roleKey, forExport = false) {
   if (!team.rawGeo) return null;
 
   // Enforce strict role-locked pedestal & headgear styles
-  const baseEnabled = roleKey === 'pawn' ? ped.baseEnabled : true;
+  const baseEnabled = roleKey !== 'pawn';
   const hatEnabled = roleKey === 'pawn' ? cfg.hatEnabled : true;
 
-  const pawnScale = state.normPawnHeight / team.nativeHeight;
-  const totalAnimalScale = pawnScale * cfg.animalScale;
+  const totalAnimalScale = getAnimalScale(team);
+  const animalFactor = totalAnimalScale * team.nativeHeight / 40;
   const pedestalTopY = baseEnabled ? ped.baseHeight : 0;
   const animalBaseY = Math.max(0, pedestalTopY - (pedestalTopY > 0 ? ped.animalSink : 0));
 
@@ -632,10 +643,10 @@ function assembleChessPiece(teamKey, roleKey, forExport = false) {
 
   // 3. Headgear (locked to role's hatStyle)
   const hatRawGeo = hatEnabled ? buildHeadgearGeometry(roleInfo.hatStyle) : null;
-  const hatWorldScale = cfg.hatScale * cfg.animalScale * (state.normPawnHeight / 40);
-  const hatPosX = cfg.hatX * cfg.animalScale * (state.normPawnHeight / 40);
-  const hatPosZ = cfg.hatY * cfg.animalScale * (state.normPawnHeight / 40);
-  const hatPosY = animalBaseY + cfg.hatZ * cfg.animalScale * (state.normPawnHeight / 40);
+  let hatWorldScale = cfg.hatScale * animalFactor;
+  let hatPosX = cfg.hatX * animalFactor;
+  let hatPosZ = cfg.hatY * animalFactor;
+  const hatPosY = animalBaseY + cfg.hatZ * animalFactor;
 
   const hatEuler = new THREE.Euler(
     THREE.MathUtils.degToRad(cfg.hatRx),
@@ -643,6 +654,53 @@ function assembleChessPiece(teamKey, roleKey, forExport = false) {
     THREE.MathUtils.degToRad(cfg.hatRy),
     'YXZ'
   );
+
+  if (hatRawGeo) {
+    const fixedBounds = new THREE.Box3();
+    if (baseGeo) {
+      baseGeo.computeBoundingBox();
+      fixedBounds.union(baseGeo.boundingBox);
+    }
+
+    team.rawGeo.computeBoundingBox();
+    const animalBounds = team.rawGeo.boundingBox.clone();
+    const animalTransform = new THREE.Matrix4().compose(
+      new THREE.Vector3(0, animalBaseY, 0),
+      new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), yawRad),
+      new THREE.Vector3(totalAnimalScale, totalAnimalScale, totalAnimalScale)
+    );
+    fixedBounds.union(animalBounds.applyMatrix4(animalTransform));
+
+    hatRawGeo.computeBoundingBox();
+    const hatRotation = new THREE.Matrix4().makeRotationFromEuler(hatEuler);
+    const rotatedHatBounds = hatRawGeo.boundingBox.clone().applyMatrix4(hatRotation);
+    const hatSize = new THREE.Vector3();
+    rotatedHatBounds.getSize(hatSize);
+    const hatFootprint = Math.max(hatSize.x, hatSize.z);
+    if (hatFootprint > 0) {
+      hatWorldScale = Math.min(hatWorldScale, MAX_PIECE_FOOTPRINT / hatFootprint);
+    }
+
+    const fixedSize = new THREE.Vector3();
+    fixedBounds.getSize(fixedSize);
+    const extraX = Math.max(0, MAX_PIECE_FOOTPRINT - fixedSize.x) / 2;
+    const extraZ = Math.max(0, MAX_PIECE_FOOTPRINT - fixedSize.z) / 2;
+    const minX = fixedBounds.min.x - extraX;
+    const maxX = fixedBounds.max.x + extraX;
+    const minZ = fixedBounds.min.z - extraZ;
+    const maxZ = fixedBounds.max.z + extraZ;
+
+    hatPosX = THREE.MathUtils.clamp(
+      hatPosX,
+      minX - rotatedHatBounds.min.x * hatWorldScale,
+      maxX - rotatedHatBounds.max.x * hatWorldScale
+    );
+    hatPosZ = THREE.MathUtils.clamp(
+      hatPosZ,
+      minZ - rotatedHatBounds.min.z * hatWorldScale,
+      maxZ - rotatedHatBounds.max.z * hatWorldScale
+    );
+  }
 
   if (forExport) {
     const outGeos = [];
@@ -710,7 +768,7 @@ function assembleChessPiece(teamKey, roleKey, forExport = false) {
   return {
     group,
     hatMesh,
-    roleFactor: cfg.animalScale * (state.normPawnHeight / 40),
+    roleFactor: animalFactor,
     animalBaseY
   };
 }
@@ -890,13 +948,12 @@ function syncUIFromState() {
   const roleInfo = ROLE_INFO[state.activeRole];
   const isPawn = state.activeRole === 'pawn';
 
-  const baseEnabled = isPawn ? ped.baseEnabled : true;
   const hatEnabled = isPawn ? cfg.hatEnabled : true;
 
-  document.getElementById('pawnBaseToggleWrap').classList.toggle('hidden-control', !isPawn);
-  document.getElementById('chkBaseEnabled').checked = baseEnabled;
-  document.getElementById('baseControlsBody').classList.toggle('disabled', !baseEnabled);
-  document.getElementById('lockedBaseName').textContent = roleInfo.baseName;
+  document.getElementById('baseControlsBody').classList.toggle('hidden-control', isPawn);
+  document.getElementById('lockedBaseName').textContent = isPawn ? 'None' : roleInfo.baseName;
+  document.getElementById('lockedBaseDiameter').textContent = isPawn ? 'None' : `${ped.baseDiameter} mm`;
+  document.getElementById('pawnBaseHint').classList.toggle('hidden-control', !isPawn);
   document.getElementById('selBaseEmblem').value = ped.baseEmblem;
 
   document.getElementById('pawnHatToggleWrap').classList.toggle('hidden-control', !isPawn);
@@ -911,14 +968,8 @@ function syncRightPanelValuesOnly() {
   const cfg = getActiveConfig();
   const ped = getActivePedestal();
 
-  document.getElementById('inp-animalScale').value = cfg.animalScale;
-  document.getElementById('val-animalScale').textContent = `${cfg.animalScale.toFixed(2)}×`;
-
   document.getElementById('inp-animalSink').value = ped.animalSink;
   document.getElementById('val-animalSink').textContent = `${ped.animalSink.toFixed(1)} mm`;
-
-  document.getElementById('inp-baseDiameter').value = ped.baseDiameter;
-  document.getElementById('val-baseDiameter').textContent = `${ped.baseDiameter} mm`;
 
   document.getElementById('inp-baseHeight').value = ped.baseHeight;
   document.getElementById('val-baseHeight').textContent = `${ped.baseHeight} mm`;
@@ -1061,19 +1112,7 @@ function bindEvents() {
   });
 
   document.getElementById('inp-normHeight').addEventListener('input', (e) => {
-    const prev = state.normPawnHeight;
-    const next = Number(e.target.value);
-    const ratio = next / prev;
-    state.normPawnHeight = next;
-    // Scale head anchor Z/Y proportionally
-    for (const tKey of ['rabbit', 'squirrel']) {
-      for (const r of ROLES) {
-        const c = state.teams[tKey].roles[r];
-        c.hatX = Number((c.hatX * ratio).toFixed(1));
-        c.hatY = Number((c.hatY * ratio).toFixed(1));
-        c.hatZ = Number((c.hatZ * ratio).toFixed(1));
-      }
-    }
+    state.normPawnHeight = Number(e.target.value);
     syncUIFromState();
     rebuildViewport();
   });
@@ -1183,9 +1222,7 @@ function bindEvents() {
     });
   };
 
-  bindRoleSlider('inp-animalScale', 'animalScale');
   bindPedestalSlider('inp-animalSink', 'animalSink');
-  bindPedestalSlider('inp-baseDiameter', 'baseDiameter');
   bindPedestalSlider('inp-baseHeight', 'baseHeight');
   bindRoleSlider('inp-hatScale', 'hatScale');
   bindRoleSlider('inp-hatX', 'hatX');
@@ -1194,13 +1231,6 @@ function bindEvents() {
   bindRoleSlider('inp-hatRx', 'hatRx');
   bindRoleSlider('inp-hatRy', 'hatRy');
   bindRoleSlider('inp-hatRz', 'hatRz');
-
-  document.getElementById('chkBaseEnabled').addEventListener('change', (e) => {
-    if (state.activeRole !== 'pawn') return;
-    getActivePedestal().baseEnabled = e.target.checked;
-    syncUIFromState();
-    rebuildViewport();
-  });
 
   document.getElementById('selBaseEmblem').addEventListener('change', (e) => {
     getActivePedestal().baseEmblem = e.target.value;

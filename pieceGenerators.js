@@ -440,7 +440,23 @@ export function buildPedestalGeometry(cfg) {
   }
 
   parts.push(...buildReliefBadges(style, R * 0.94, H, cfg.baseEmblem || 'auto'));
-  return mergeGeometries(parts, false);
+  const merged = mergeGeometries(parts, false);
+  merged.computeBoundingBox();
+  const size = new THREE.Vector3();
+  merged.boundingBox.getSize(size);
+  const footprint = Math.max(size.x, size.z);
+  if (footprint > cfg.baseDiameter) {
+    const scale = cfg.baseDiameter / footprint;
+    const position = merged.attributes.position;
+    for (let i = 0; i < position.count; i++) {
+      position.setX(i, position.getX(i) * scale);
+      position.setZ(i, position.getZ(i) * scale);
+    }
+    position.needsUpdate = true;
+    merged.computeVertexNormals();
+    merged.computeBoundingBox();
+  }
+  return merged;
 }
 
 /**
