@@ -48,6 +48,7 @@
         <button id="btnToggleRightDesktop" class="btn btn-secondary desktop-only" title="Collapse or expand the right customize pane">
           ⚙️ Customize ▸
         </button>
+        <button id="btnCredits" class="btn btn-secondary" type="button" aria-haspopup="dialog" aria-controls="creditsDialog">ⓘ Credits</button>
       </div>
     </header>
 
@@ -351,6 +352,26 @@
     </div>
   </div>
 
+  <dialog id="creditsDialog" class="credits-dialog" aria-labelledby="creditsTitle">
+    <h2 id="creditsTitle">Credits &amp; sources</h2>
+    <p>Built-in animal STL models:</p>
+    <ul>
+      <li>Rabbit: <a href="https://www.thingiverse.com/thing:2776738" target="_blank" rel="noopener noreferrer">Original model on Thingiverse</a></li>
+      <li>Squirrel: <a href="https://www.thingiverse.com/thing:246675" target="_blank" rel="noopener noreferrer">Original model on Thingiverse</a></li>
+    </ul>
+    <p>Software libraries:</p>
+    <ul>
+      <li><a href="https://github.com/mrdoob/three.js" target="_blank" rel="noopener noreferrer">Three.js</a> (3D rendering)</li>
+      <li><a href="https://github.com/Stuk/jszip" target="_blank" rel="noopener noreferrer">JSZip</a> (ZIP exports)</li>
+    </ul>
+    <form method="dialog"><button class="btn btn-secondary" type="submit">Close</button></form>
+  </dialog>
+
+  <script>
+    document.getElementById('btnCredits').addEventListener('click', () => {
+      document.getElementById('creditsDialog').showModal();
+    });
+  </script>
   <script type="module" src="app.js"></script>
 </body>
 </html>
