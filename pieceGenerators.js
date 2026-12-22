@@ -127,40 +127,47 @@ function makeSupportFreeCross(armSpan, totalHeight, thickness) {
 }
 
 /**
- * Creates a grounded, 45°-chamfered FDM-friendly 3D role relief plinth mounted directly from the build plate (y=0)
- * up the front (and optionally back) of the pedestal — zero floating discs or sharp overhangs!
+ * Creates a grounded, 36°-beveled FDM-friendly 3D role relief plinth mounted directly from the build plate (y=0)
+ * up the front (and optionally back) of the pedestal.
+ * On two-tier pedestals (Queen/King), the frame & roof terminate flush at the lower-tier terrace (0.72 H) so there
+ * is never an air-gap trench behind the frame, and zFront + reliefD stays <= R so circular bases stay true to diameter.
  */
 function buildReliefBadges(style, radius, height, mode) {
-  if (mode === 'none' || style === 'none') return [];
+  if (mode === 'none' || !style || style === 'none') return [];
   const parts = [];
   const angles = mode === 'dual' ? [0, Math.PI] : [0];
+  const isTwoTier = style === 'coronet' || style === 'royal';
+
+  // Cap frame + roof height to the lower tier on two-tier bases (0.72 H) or 0.88 H on single-tier bases
+  const maxFrameTop = height * (isTwoTier ? 0.72 : 0.88);
+  const pW = Math.min(radius * 0.52, Math.max(3.6, maxFrameTop * 0.78));
+  const roofH = pW * 0.20;
+  const pH = Math.max(1.5, maxFrameTop - roofH);
+
+  const reliefD = Math.min(1.15, radius * 0.052);
+  const zBase = radius * 0.65; // Deeply anchored inside both lower and upper pedestal walls
+  const zFront = radius - reliefD;
+  const depth = Math.max(1.2, zFront - zBase);
+
+  // Center the icon on the exposed flat vertical frame face above the lower foot molding (0.18 H .. pH)
+  const footClearY = Math.min(pH * 0.45, height * 0.18);
+  const cy = (footClearY + pH) * 0.5;
+  const iconS = Math.max(1.0, Math.min(pW * 0.36, (pH - footClearY) * 0.44));
 
   for (const ang of angles) {
     const badgeGroup = [];
-    // Grounded heraldic square/shield frame resting directly on build plate y=0!
-    const pW = Math.max(5.8, height * 0.66);
-    const pH = height * 0.80;
-    const zBase = radius * 0.78;
-    const zFront = radius * 1.03;
-    const depth = zFront - zBase;
 
     // Main grounded plinth frame (starts flat on build plate y=0)
     const plinth = new THREE.BoxGeometry(pW, pH, depth);
     plinth.translate(0, pH / 2, zBase + depth / 2);
     badgeGroup.push(cleanGeo(plinth));
 
-    // 45° sloped roof cap on plinth frame
-    const roofH = pW * 0.22;
+    // Sloped roof cap terminating flush at maxFrameTop
     const roof = new THREE.ConeGeometry(pW * 0.52, roofH, 4);
     roof.rotateY(Math.PI / 4);
-    roof.scale(1.0, 1.0, depth / (pW * 0.72));
+    roof.scale(1.0, 1.0, depth / (pW * 0.735));
     roof.translate(0, pH + roofH / 2, zBase + depth / 2);
     badgeGroup.push(cleanGeo(roof));
-
-    // Icon sizing & center inside the square frame
-    const iconS = Math.min(pW, pH) * 0.36;
-    const cy = pH * 0.50;
-    const reliefD = 1.05; // ~1mm bold crisp relief with 45° chamfered bevel (prints support-free on any FDM nozzle!)
 
     if (style === 'fortress') {
       // ROOK ICON: Classic Castle Turret with 3 Crenelated Battlements
@@ -190,36 +197,36 @@ function buildReliefBadges(style, radius, height, mode) {
     } else if (style === 'shield') {
       // KNIGHT ICON: Classic Staunton Horse Head & Arched Mane Profile (every bottom slope >=45° upward!)
       const horsePts = [
-        [-0.68, -0.90], // Pedestal base left
-        [ 0.62, -0.90], // Pedestal base right
-        [ 0.50, -0.56], // Chest base
-        [ 0.24, -0.18], // Throat curve (slopes gently so chin has <=42° overhang!)
-        [ 0.78,  0.14], // Lower muzzle / jaw (31° slope from throat -> support-free!)
-        [ 0.86,  0.36], // Horse nose tip
-        [ 0.42,  0.64], // Forehead / snout bridge
-        [ 0.28,  0.98], // Pointed horse ear tip
-        [ 0.02,  0.80], // Behind ear
-        [-0.36,  0.76], // Arched crest top
-        [-0.68,  0.36], // Flowing arched mane back
-        [-0.76, -0.22]  // Lower neck / mane sweep
+        [-0.68, -0.90],
+        [ 0.62, -0.90],
+        [ 0.50, -0.56],
+        [ 0.24, -0.18],
+        [ 0.78,  0.14],
+        [ 0.86,  0.36],
+        [ 0.42,  0.64],
+        [ 0.28,  0.98],
+        [ 0.02,  0.80],
+        [-0.36,  0.76],
+        [-0.68,  0.36],
+        [-0.76, -0.22]
       ];
       const icon = makeReliefSilhouette(horsePts, iconS, reliefD);
       icon.translate(0, cy, zFront);
       badgeGroup.push(icon);
     } else if (style === 'mitre') {
-      // BISHOP ICON: Classic Slotted Bishop Mitre Hat with Diagonal Cleft & Top Pip
+      // BISHOP ICON: Classic Slotted Bishop Mitre Hat with Diagonal Cleft
       const mitrePts = [
-        [-0.68, -0.88], // Mitre headband bottom-left
-        [ 0.68, -0.88], // Mitre headband bottom-right
-        [ 0.74, -0.54], // Headband flare right
-        [ 0.78, -0.05], // Right cheek swell
-        [ 0.46,  0.58], // Upper right taper
-        [ 0.24,  0.82], // Right side of bishop cleft
-        [ 0.06,  0.34], // Deep diagonal cleft notch!
-        [-0.08,  0.96], // Tall left mitre peak
-        [-0.50,  0.54], // Upper left taper
-        [-0.78, -0.05], // Left cheek swell
-        [-0.74, -0.54]  // Headband flare left
+        [-0.68, -0.88],
+        [ 0.68, -0.88],
+        [ 0.74, -0.54],
+        [ 0.78, -0.05],
+        [ 0.46,  0.58],
+        [ 0.24,  0.82],
+        [ 0.06,  0.34],
+        [-0.08,  0.96],
+        [-0.50,  0.54],
+        [-0.78, -0.05],
+        [-0.74, -0.54]
       ];
       const icon = makeReliefSilhouette(mitrePts, iconS, reliefD);
       icon.translate(0, cy, zFront);
@@ -227,15 +234,15 @@ function buildReliefBadges(style, radius, height, mode) {
     } else if (style === 'coronet') {
       // QUEEN ICON: Classic 3-Pointed Royal Tiara / Coronet Silhouette
       const queenPts = [
-        [-0.72, -0.82], // Crown base left
-        [ 0.72, -0.82], // Crown base right
-        [ 0.78, -0.44], // Band right
-        [ 0.96,  0.56], // Right outer crown spire tip
-        [ 0.42, -0.08], // Right valley
-        [ 0.00,  0.96], // Tall center Queen spire tip
-        [-0.42, -0.08], // Left valley
-        [-0.96,  0.56], // Left outer crown spire tip
-        [-0.78, -0.44]  // Band left
+        [-0.72, -0.82],
+        [ 0.72, -0.82],
+        [ 0.78, -0.44],
+        [ 0.96,  0.56],
+        [ 0.42, -0.08],
+        [ 0.00,  0.96],
+        [-0.42, -0.08],
+        [-0.96,  0.56],
+        [-0.78, -0.44]
       ];
       const icon = makeReliefSilhouette(queenPts, iconS, reliefD);
       icon.translate(0, cy, zFront);
@@ -243,42 +250,24 @@ function buildReliefBadges(style, radius, height, mode) {
     } else if (style === 'royal') {
       // KING ICON: Bold Sovereign Cross Pattée atop Royal Crown Base (45°-gusseted arms)
       const kingPts = [
-        [-0.64, -0.92], // Base plinth left
-        [ 0.64, -0.92], // Base plinth right
-        [ 0.74, -0.56], // Crown band right
-        [ 0.28, -0.42], // Stem base right
-        [ 0.28, -0.20], // Lower cross gusset start
-        [ 0.84,  0.14], // Right cross arm bottom (slopes up cleanly!)
-        [ 0.84,  0.52], // Right cross arm top
-        [ 0.28,  0.40], // Upper right arm inner corner
-        [ 0.36,  0.96], // Top cross flare right
-        [-0.36,  0.96], // Top cross flare left
-        [-0.28,  0.40], // Upper left arm inner corner
-        [-0.84,  0.52], // Left cross arm top
-        [-0.84,  0.14], // Left cross arm bottom
-        [-0.28, -0.20], // Lower cross gusset start
-        [-0.28, -0.42], // Stem base left
-        [-0.74, -0.56]  // Crown band left
+        [-0.64, -0.92],
+        [ 0.64, -0.92],
+        [ 0.74, -0.56],
+        [ 0.28, -0.42],
+        [ 0.28, -0.20],
+        [ 0.84,  0.14],
+        [ 0.84,  0.52],
+        [ 0.28,  0.40],
+        [ 0.36,  0.96],
+        [-0.36,  0.96],
+        [-0.28,  0.40],
+        [-0.84,  0.52],
+        [-0.84,  0.14],
+        [-0.28, -0.20],
+        [-0.28, -0.42],
+        [-0.74, -0.56]
       ];
       const icon = makeReliefSilhouette(kingPts, iconS, reliefD);
-      icon.translate(0, cy, zFront);
-      badgeGroup.push(icon);
-    } else {
-      // PAWN ICON: Classic Staunton Pawn Silhouette (Base + Collar + Round Head)
-      const pawnPts = [
-        [-0.68, -0.88],
-        [ 0.68, -0.88],
-        [ 0.52, -0.52],
-        [ 0.30,  0.04],
-        [ 0.48,  0.34],
-        [ 0.42,  0.72],
-        [ 0.00,  0.94],
-        [-0.42,  0.72],
-        [-0.48,  0.34],
-        [-0.30,  0.04],
-        [-0.52, -0.52]
-      ];
-      const icon = makeReliefSilhouette(pawnPts, iconS, reliefD);
       icon.translate(0, cy, zFront);
       badgeGroup.push(icon);
     }
@@ -296,7 +285,7 @@ function buildReliefBadges(style, radius, height, mode) {
  * grounded on y = 0 or supported by 45° bottom corbels!
  */
 export function buildPedestalGeometry(cfg) {
-  if (!cfg.baseEnabled || cfg.baseStyle === 'none') return null;
+  if (!cfg.baseEnabled || !cfg.baseStyle || cfg.baseStyle === 'none') return null;
 
   const R = cfg.baseDiameter / 2;
   const H = cfg.baseHeight;
@@ -306,37 +295,26 @@ export function buildPedestalGeometry(cfg) {
   // Maximum outward flare distance allowed over a given vertical rise (35° safe FDM overhang: dR <= dY * 0.70)
   const safeFlare = (dY, desiredDR) => Math.min(desiredDR, dY * 0.70);
 
-  if (style === 'coin') {
-    // FDM turned pawn disc: full flat footprint on y=0 (maximum bed adhesion, zero perimeter overhang!)
-    const bulge = safeFlare(H * 0.18, R * 0.03);
-    parts.push(makeLathe([
-      [R, 0],
-      [R, H * 0.28],
-      [R * 0.93, H * 0.44],
-      [R * 0.93 + bulge, H * 0.62],
-      [R * 0.85, H * 0.88],
-      [R * 0.83, H]
-    ]));
-  } else if (style === 'fortress') {
-    // Rook crenelated castle tower: inward batter wall + 35° corbeled battlements!
+  if (style === 'fortress') {
+    // Rook crenelated castle tower: inward batter wall + 35° corbeled battlements strictly within R!
     const corbelRise = H * 0.16;
-    const wallR = R * 0.86;
-    const rimR = wallR + safeFlare(corbelRise, R * 0.08);
+    const wallR = R * 0.83;
+    const rimR = Math.min(R * 0.90, wallR + safeFlare(corbelRise, R * 0.07));
     parts.push(makeLathe([
       [R, 0],
-      [R, H * 0.22],
-      [wallR, H * 0.36],
+      [R, H * 0.16],
+      [wallR, H * 0.32],
       [wallR, H * 0.70],
       [rimR, H * 0.70 + corbelRise],
       [rimR, H],
       [R * 0.82, H]
     ]));
-    // 8 Castle Merlons with 45° bottom corbel bevels so zero overhang!
+    // 8 Castle Merlons with 45° bottom corbel bevels capped cleanly at outer radius R
     const merlonCount = 8;
+    const mD = Math.max(1.0, Math.min(2.1, R - rimR));
     for (let i = 0; i < merlonCount; i++) {
       const a = (i / merlonCount) * Math.PI * 2;
       const mW = (2 * Math.PI * rimR) / (merlonCount * 1.95);
-      const mD = Math.min(2.2, R * 0.14);
       const mH = Math.max(1.6, H * 0.20);
       const merlon = makeChamferedWallBlock(mW, mH, mD + 0.8);
       merlon.translate(0, H - mD - 0.2, rimR - 0.8);
@@ -344,39 +322,37 @@ export function buildPedestalGeometry(cfg) {
       parts.push(merlon);
     }
   } else if (style === 'shield') {
-    // Knight smooth circular pedestal (64 segments like all other pieces) + 4 grounded sloped buttresses!
+    // Knight smooth circular pedestal (64 segments) + 4 grounded sloped buttresses
     parts.push(makeLathe([
       [R, 0],
-      [R, H * 0.22],
-      [R * 0.88, H * 0.38],
+      [R, H * 0.16],
+      [R * 0.88, H * 0.32],
       [R * 0.83, H * 0.82],
       [R * 0.83 + safeFlare(H * 0.12, R * 0.05), H * 0.94],
       [R * 0.82, H]
     ]));
-    // 4 Grounded sloped buttresses (start right on the build plate y=0 — 100% support-free!)
     for (let i = 0; i < 4; i++) {
       const a = (i * Math.PI) / 2 + Math.PI / 4;
       const bH = H * 0.88;
-      const buttress = new THREE.CylinderGeometry(R * 0.11, R * 0.20, bH, 4);
+      const buttress = new THREE.CylinderGeometry(R * 0.11, R * 0.19, bH, 4);
       buttress.rotateY(Math.PI / 4);
-      buttress.translate(0, bH / 2, R * 0.84);
+      buttress.translate(0, bH / 2, R * 0.83);
       buttress.rotateY(a);
       parts.push(cleanGeo(buttress));
     }
   } else if (style === 'mitre') {
-    // Bishop fluted column: gentle 35°-safe collar moldings + grounded vertical flutes from y=0!
+    // Bishop fluted column: gentle 35°-safe collar moldings + 12 grounded vertical flutes
     const rWaist = R * 0.82;
     const rCollar = rWaist + safeFlare(H * 0.14, R * 0.07);
     parts.push(makeLathe([
       [R, 0],
-      [R, H * 0.20],
-      [rWaist, H * 0.38],
+      [R, H * 0.16],
+      [rWaist, H * 0.32],
       [rWaist, H * 0.72],
       [rCollar, H * 0.86],
       [rCollar, H * 0.94],
       [R * 0.81, H]
     ]));
-    // 12 Tapered vertical flutes grounded on the lower plinth (no floating cylinder bottoms!)
     for (let i = 0; i < 12; i++) {
       const a = (i / 12) * Math.PI * 2;
       const ribH = H * 0.72;
@@ -386,45 +362,31 @@ export function buildPedestalGeometry(cfg) {
       parts.push(cleanGeo(rib));
     }
   } else if (style === 'coronet' || style === 'royal') {
-    // Queen and king use a simple pedestal with one narrower tier on top.
+    // Queen and King share a clean two-tier circular pedestal:
+    // Lower tier steps inward at 0.72 H to a wide 0.69 R upper seating platform (~31.7 mm on a 46 mm base)
+    // so 1.25× scaled animals sit 100% supported with zero overhanging feet!
     parts.push(makeLathe([
       [R, 0],
-      [R, H * 0.20],
-      [R * 0.88, H * 0.38],
-      [R * 0.84, H * 0.76],
-      [R * 0.62, H * 0.76],
-      [R * 0.62, H * 0.96],
-      [R * 0.58, H]
+      [R, H * 0.16],
+      [R * 0.90, H * 0.30],
+      [R * 0.87, H * 0.72],
+      [R * 0.71, H * 0.72],
+      [R * 0.71, H * 0.94],
+      [R * 0.69, H]
     ]));
   }
 
-  parts.push(...buildReliefBadges(style, R * 0.94, H, cfg.baseEmblem || 'auto'));
-  const merged = mergeGeometries(parts, false);
-  merged.computeBoundingBox();
-  const size = new THREE.Vector3();
-  merged.boundingBox.getSize(size);
-  const footprint = Math.max(size.x, size.z);
-  if (footprint > cfg.baseDiameter) {
-    const scale = cfg.baseDiameter / footprint;
-    const position = merged.attributes.position;
-    for (let i = 0; i < position.count; i++) {
-      position.setX(i, position.getX(i) * scale);
-      position.setZ(i, position.getZ(i) * scale);
-    }
-    position.needsUpdate = true;
-    merged.computeVertexNormals();
-    merged.computeBoundingBox();
-  }
-  return merged;
+  parts.push(...buildReliefBadges(style, R, H, cfg.baseEmblem || 'auto'));
+  return parts.length ? mergeGeometries(parts, false) : null;
 }
 
 /**
  * Generates FDM support-free headgear centered around local origin (y = 0 at nominal brow line).
  * KEY FDM IMPROVEMENTS:
- * 1. Every hat includes a tapered 45° inverted-cone Anchor Neck / Collar extending DOWNWARD (y = -3.2..0)
- *    that embeds into the curved animal skull — eliminating any floating circular rim overhang even when tilted!
- * 2. Every outward flare, battlement, visor, tiara point, and arch stays strictly within <= 42° of vertical
- *    (no horizontal torus arch ceilings, no floating sphere pearls, no flat undersides!).
+ * 1. Every hat includes a steep (~29.7°) inverted conical root point extending downward into the skull
+ *    to eliminate floating circular rim ledges even when tilted forward.
+ * 2. Every outward flare, battlement, horse chin, mitre cleft, tiara point, and crown cross stays <= 42°
+ *    from vertical for support-free FDM printing.
  */
 export function buildHeadgearGeometry(style) {
   if (!style || style === 'none') return null;

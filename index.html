@@ -95,10 +95,10 @@
           <div class="control-group compact">
             <label>
               <span>Target Pawn Animal Height (mm)</span>
-              <span class="val" id="val-normHeight">38 mm</span>
+              <span class="val" id="val-normHeight">40 mm</span>
             </label>
-            <input type="range" id="inp-normHeight" min="20" max="95" step="1" value="38" />
-            <small class="hint">Normalizes both teams so Rabbits & Squirrels match chess scale.</small>
+            <input type="range" id="inp-normHeight" min="20" max="46" step="1" value="40" />
+            <small id="normHeightHint" class="hint">Normalizes both teams identically so 1.25× King/Queen fits a 50 mm square.</small>
           </div>
         </section>
 
@@ -229,13 +229,17 @@
           <strong>⚙️ Customize <span class="active-role-label">Pawn</span></strong>
           <button type="button" class="sheet-close-btn" data-close-sheet>✕ Done</button>
         </div>
-        <!-- Shared animal sizing -->
+        <!-- Fixed Role Animal Sizing -->
         <section class="card">
           <div class="card-header">
-            <h2>Piece Settings</h2>
+            <h2><span class="active-role-label">Pawn</span> Sizing</h2>
             <button id="btnResetRole" class="btn-link" title="Reset current piece settings to defaults">Reset Piece</button>
           </div>
-          <small class="hint">Animals stay the same size across every role. Only pedestals and headgear vary.</small>
+          <div class="locked-pill">
+            <span class="locked-label">Animal scale:</span>
+            <strong id="lockedAnimalScale">1.00× (40.0 mm)</strong>
+          </div>
+          <small class="hint">Fixed by rank: Pawn 1.00× · Rook/Knight/Bishop 1.16× · Queen/King 1.25×.</small>
         </section>
 
         <!-- Shared Pedestal Base (Role-Locked & Shared Across Both Teams) -->
@@ -249,7 +253,7 @@
 
           <div class="locked-pill">
             <span class="locked-label">Style:</span>
-            <strong id="lockedBaseName">Classic Turned Disc</strong>
+            <strong id="lockedBaseName">None</strong>
           </div>
           <div class="locked-pill">
             <span class="locked-label">Fixed diameter:</span>
@@ -367,11 +371,6 @@
     <form method="dialog"><button class="btn btn-secondary" type="submit">Close</button></form>
   </dialog>
 
-  <script>
-    document.getElementById('btnCredits').addEventListener('click', () => {
-      document.getElementById('creditsDialog').showModal();
-    });
-  </script>
   <script type="module" src="app.js"></script>
 </body>
 </html>
