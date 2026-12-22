@@ -21,8 +21,8 @@ const ROLE_INFO = {
     animalScale: 1.00,
     baseStyle: null,
     baseName: 'None',
-    hatStyle: 'pawn_cap',
-    hatName: 'Simple Beret / Acorn Cap'
+    hatStyle: null,
+    hatName: 'None'
   },
   rook: {
     label: 'Rook',
@@ -123,8 +123,7 @@ function createDefaultSharedPedestals() {
 
 /**
  * Per-team, per-role headgear placement recipes (in normalized 40 mm Pawn-animal coordinates).
- * Each role is locked to its own corresponding headgear style.
- * Pawn defaults to hatEnabled: false ("use those directly for the pawns"), while Rook..King always wear their role hat.
+ * Pawns never wear headgear ("use those directly for the pawns"); Rook..King always wear their dedicated role hat.
  */
 function createDefaultRoleConfigs(teamKey) {
   const headPreset = teamKey === 'rabbit'
@@ -132,7 +131,6 @@ function createDefaultRoleConfigs(teamKey) {
     : { x: 0.0, y: 5.4, z: 37.6, rx: 4, ry: 0, rz: 0, hScale: 0.80 };
 
   const makeRole = (roleKey) => ({
-    hatEnabled: roleKey !== 'pawn',
     hatStyle: ROLE_INFO[roleKey].hatStyle,
     hatScale: headPreset.hScale,
     hatX: headPreset.x,
@@ -144,7 +142,6 @@ function createDefaultRoleConfigs(teamKey) {
   });
 
   return {
-    pawn:   makeRole('pawn'),
     rook:   makeRole('rook'),
     knight: makeRole('knight'),
     bishop: makeRole('bishop'),
@@ -399,8 +396,9 @@ function refreshTeamYawBoundsAndMaxHeight(teamKey) {
  * Automatically finds a smart head anchor landing point on the animal mesh (in 40 mm Pawn space).
  */
 function autoDetectHeadPlacement(teamKey, roleKey) {
+  if (roleKey === 'pawn') return;
   const team = state.teams[teamKey];
-  if (!team.rawGeo) return;
+  if (!team.rawGeo || !team.roles[roleKey]) return;
 
   const normFactor = 40 / team.nativeHeight;
   const yawRad = THREE.MathUtils.degToRad(team.animalYaw);
@@ -471,13 +469,12 @@ function autoDetectHeadPlacement(teamKey, roleKey) {
  * stays within MAX_PIECE_FOOTPRINT (50 mm) and sliders + 3D gizmo never desync from the rendered mesh.
  */
 function clampHatConfigToFootprint(teamKey, roleKey) {
+  if (roleKey === 'pawn') return;
   const team = state.teams[teamKey];
-  if (!team.rawGeo || !team.rotatedUnitBounds) return;
-
   const cfg = team.roles[roleKey];
+  if (!team.rawGeo || !team.rotatedUnitBounds || !cfg) return;
+
   const roleInfo = ROLE_INFO[roleKey];
-  const hatEnabled = roleKey === 'pawn' ? cfg.hatEnabled : true;
-  if (!hatEnabled) return;
 
   const hatRawGeo = getCachedHeadgearGeometry(roleInfo.hatStyle);
   if (!hatRawGeo) return;
@@ -705,7 +702,7 @@ function animate() {
 }
 
 function getActiveConfig() {
-  return state.teams[state.activeTeam].roles[state.activeRole];
+  return state.teams[state.activeTeam].roles[state.activeRole] || null;
 }
 
 function getActivePedestal() {
@@ -717,7 +714,7 @@ function getActivePedestal() {
  */
 function assembleChessPiece(teamKey, roleKey, forExport = false) {
   const team = state.teams[teamKey];
-  const cfg = team.roles[roleKey];
+  const cfg = team.roles[roleKey] || null;
   const ped = state.pedestals[roleKey] || null;
   const roleInfo = ROLE_INFO[roleKey];
   if (!team.rawGeo) return null;
@@ -725,7 +722,7 @@ function assembleChessPiece(teamKey, roleKey, forExport = false) {
   clampHatConfigToFootprint(teamKey, roleKey);
 
   const baseEnabled = roleKey !== 'pawn' && Boolean(ped);
-  const hatEnabled = roleKey === 'pawn' ? cfg.hatEnabled : true;
+  const hatEnabled = roleKey !== 'pawn' && Boolean(cfg);
 
   // Fixed non-configurable role animal scale (Pawn 1.00×, Rook/Knight/Bishop 1.16×, Queen/King 1.25×)
   const roleAnimalHeight = state.normPawnHeight * roleInfo.animalScale;
@@ -751,17 +748,19 @@ function assembleChessPiece(teamKey, roleKey, forExport = false) {
 
   // 3. Headgear (locked to role's hatStyle, cached)
   const hatRawGeo = hatEnabled ? getCachedHeadgearGeometry(roleInfo.hatStyle) : null;
-  const hatWorldScale = cfg.hatScale * animalFactor;
-  const hatPosX = cfg.hatX * animalFactor;
-  const hatPosZ = cfg.hatY * animalFactor;
-  const hatPosY = animalBaseY + cfg.hatZ * animalFactor;
+  const hatWorldScale = cfg ? cfg.hatScale * animalFactor : 1;
+  const hatPosX = cfg ? cfg.hatX * animalFactor : 0;
+  const hatPosZ = cfg ? cfg.hatY * animalFactor : 0;
+  const hatPosY = cfg ? animalBaseY + cfg.hatZ * animalFactor : animalBaseY;
 
-  const hatEuler = new THREE.Euler(
-    THREE.MathUtils.degToRad(cfg.hatRx),
-    THREE.MathUtils.degToRad(cfg.hatRz),
-    THREE.MathUtils.degToRad(cfg.hatRy),
-    'YXZ'
-  );
+  const hatEuler = cfg
+    ? new THREE.Euler(
+        THREE.MathUtils.degToRad(cfg.hatRx),
+        THREE.MathUtils.degToRad(cfg.hatRz),
+        THREE.MathUtils.degToRad(cfg.hatRy),
+        'YXZ'
+      )
+    : new THREE.Euler();
 
   if (forExport) {
     const outGeos = [];
@@ -1016,10 +1015,10 @@ function syncUIFromState() {
   // Right sidebar: fixed role animal scale, shared role-locked pedestal, and role-locked headgear
   const ped = getActivePedestal();
   const isPawn = state.activeRole === 'pawn';
-  const hatEnabled = isPawn ? cfg.hatEnabled : true;
   const roleAnimalMm = (state.normPawnHeight * roleInfo.animalScale).toFixed(1);
 
   document.getElementById('lockedAnimalScale').textContent = `${roleInfo.animalScale.toFixed(2)}× (${roleAnimalMm} mm)`;
+  document.getElementById('btnResetRole').classList.toggle('hidden-control', isPawn);
 
   document.getElementById('baseControlsBody').classList.toggle('hidden-control', isPawn);
   document.getElementById('lockedBaseName').textContent = isPawn ? 'None' : roleInfo.baseName;
@@ -1029,10 +1028,9 @@ function syncUIFromState() {
     document.getElementById('selBaseEmblem').value = ped.baseEmblem;
   }
 
-  document.getElementById('pawnHatToggleWrap').classList.toggle('hidden-control', !isPawn);
-  document.getElementById('chkHatEnabled').checked = hatEnabled;
-  document.getElementById('hatControlsBody').classList.toggle('disabled', !hatEnabled);
-  document.getElementById('lockedHatName').textContent = roleInfo.hatName;
+  document.getElementById('hatControlsBody').classList.toggle('hidden-control', isPawn);
+  document.getElementById('pawnHatHint').classList.toggle('hidden-control', !isPawn);
+  document.getElementById('lockedHatName').textContent = isPawn ? 'None' : roleInfo.hatName;
 
   syncRightPanelValuesOnly();
 }
@@ -1053,26 +1051,28 @@ function syncRightPanelValuesOnly() {
     document.getElementById('val-baseHeight').textContent = `${ped.baseHeight} mm`;
   }
 
-  document.getElementById('inp-hatScale').value = cfg.hatScale;
-  document.getElementById('val-hatScale').textContent = `${cfg.hatScale.toFixed(2)}×`;
+  if (cfg) {
+    document.getElementById('inp-hatScale').value = cfg.hatScale;
+    document.getElementById('val-hatScale').textContent = `${cfg.hatScale.toFixed(2)}×`;
 
-  document.getElementById('inp-hatX').value = cfg.hatX;
-  document.getElementById('val-hatX').textContent = cfg.hatX.toFixed(1);
+    document.getElementById('inp-hatX').value = cfg.hatX;
+    document.getElementById('val-hatX').textContent = cfg.hatX.toFixed(1);
 
-  document.getElementById('inp-hatY').value = cfg.hatY;
-  document.getElementById('val-hatY').textContent = cfg.hatY.toFixed(1);
+    document.getElementById('inp-hatY').value = cfg.hatY;
+    document.getElementById('val-hatY').textContent = cfg.hatY.toFixed(1);
 
-  document.getElementById('inp-hatZ').value = cfg.hatZ;
-  document.getElementById('val-hatZ').textContent = cfg.hatZ.toFixed(1);
+    document.getElementById('inp-hatZ').value = cfg.hatZ;
+    document.getElementById('val-hatZ').textContent = cfg.hatZ.toFixed(1);
 
-  document.getElementById('inp-hatRx').value = cfg.hatRx;
-  document.getElementById('val-hatRx').textContent = `${cfg.hatRx}°`;
+    document.getElementById('inp-hatRx').value = cfg.hatRx;
+    document.getElementById('val-hatRx').textContent = `${cfg.hatRx}°`;
 
-  document.getElementById('inp-hatRy').value = cfg.hatRy;
-  document.getElementById('val-hatRy').textContent = `${cfg.hatRy}°`;
+    document.getElementById('inp-hatRy').value = cfg.hatRy;
+    document.getElementById('val-hatRy').textContent = `${cfg.hatRy}°`;
 
-  document.getElementById('inp-hatRz').value = cfg.hatRz;
-  document.getElementById('val-hatRz').textContent = `${cfg.hatRz}°`;
+    document.getElementById('inp-hatRz').value = cfg.hatRz;
+    document.getElementById('val-hatRz').textContent = `${cfg.hatRz}°`;
+  }
 }
 
 function triggerDownload(blob, filename) {
@@ -1285,11 +1285,10 @@ function bindEvents() {
 
   // Right Panel Controls
   document.getElementById('btnResetRole').addEventListener('click', () => {
-    const freshRole = createDefaultRoleConfigs(state.activeTeam)[state.activeRole];
-    state.teams[state.activeTeam].roles[state.activeRole] = freshRole;
-    if (state.activeRole !== 'pawn') {
-      state.pedestals[state.activeRole] = createDefaultSharedPedestals()[state.activeRole];
-    }
+    if (state.activeRole === 'pawn') return;
+    state.teams[state.activeTeam].roles[state.activeRole] =
+      createDefaultRoleConfigs(state.activeTeam)[state.activeRole];
+    state.pedestals[state.activeRole] = createDefaultSharedPedestals()[state.activeRole];
     autoDetectHeadPlacement(state.activeTeam, state.activeRole);
     syncUIFromState();
     rebuildViewport();
@@ -1298,7 +1297,9 @@ function bindEvents() {
 
   const bindRoleSlider = (id, prop) => {
     document.getElementById(id).addEventListener('input', (e) => {
-      getActiveConfig()[prop] = Number(e.target.value);
+      const cfg = getActiveConfig();
+      if (!cfg) return;
+      cfg[prop] = Number(e.target.value);
       clampHatConfigToFootprint(state.activeTeam, state.activeRole);
       syncRightPanelValuesOnly();
       rebuildViewport();
@@ -1332,14 +1333,8 @@ function bindEvents() {
     rebuildViewport();
   });
 
-  document.getElementById('chkHatEnabled').addEventListener('change', (e) => {
-    if (state.activeRole !== 'pawn') return;
-    getActiveConfig().hatEnabled = e.target.checked;
-    syncUIFromState();
-    rebuildViewport();
-  });
-
   document.getElementById('btnAutoFitHat').addEventListener('click', () => {
+    if (state.activeRole === 'pawn') return;
     autoDetectHeadPlacement(state.activeTeam, state.activeRole);
     syncUIFromState();
     rebuildViewport();
@@ -1348,9 +1343,10 @@ function bindEvents() {
 
   document.getElementById('btnCopyHatToRoles').addEventListener('click', () => {
     const src = getActiveConfig();
+    if (!src) return;
     const rolesObj = state.teams[state.activeTeam].roles;
     for (const r of ROLES) {
-      if (r === state.activeRole) continue;
+      if (r === 'pawn' || r === state.activeRole || !rolesObj[r]) continue;
       rolesObj[r].hatX = src.hatX;
       rolesObj[r].hatY = src.hatY;
       rolesObj[r].hatZ = src.hatZ;
@@ -1360,7 +1356,7 @@ function bindEvents() {
       rolesObj[r].hatScale = src.hatScale;
       clampHatConfigToFootprint(state.activeTeam, r);
     }
-    showToast(`Copied head position & tilt to all ${state.teams[state.activeTeam].name} pieces!`);
+    showToast(`Copied head position & tilt to all ${state.teams[state.activeTeam].name} hats!`);
     rebuildViewport();
   });
 

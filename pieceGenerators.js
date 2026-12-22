@@ -405,19 +405,7 @@ export function buildHeadgearGeometry(style) {
     ], segs));
   };
 
-  if (style === 'pawn_cap') {
-    // Support-free Acorn Cap / Beret: 29° tapered root + 30° rim + smooth pointed dome + upright stem
-    addSupportFreeRoot(R * 0.78, 36);
-    parts.push(makeLathe([
-      [R * 0.78, 0],
-      [R * 0.94, 1.8], // 29° overhang (prints cleanly even tilted!)
-      [R * 0.94, 2.5],
-      [R * 0.80, 3.6],
-      [R * 0.52, 4.8],
-      [R * 0.18, 5.6],
-      [0.45, 7.3]      // Integrated acorn stem tip
-    ], 36));
-  } else if (style === 'rook_turret') {
+  if (style === 'rook_turret') {
     // Support-free Castle Turret Crown: 29° root + 28° corbeled parapet + flush battlements
     addSupportFreeRoot(R * 0.80, 36);
     parts.push(makeLathe([
