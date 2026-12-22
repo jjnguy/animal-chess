@@ -127,8 +127,8 @@ function createDefaultSharedPedestals() {
  */
 function createDefaultRoleConfigs(teamKey) {
   const headPreset = teamKey === 'rabbit'
-    ? { x: 0.0, y: 3.1, z: 24.4, rx: 8, ry: 0, rz: 0, hScale: 0.68 }
-    : { x: 0.0, y: 5.4, z: 37.6, rx: 4, ry: 0, rz: 0, hScale: 0.80 };
+    ? { x: 0.0, y: 3.8, z: 22.2, rx: 10, ry: 0, rz: 0, hScale: 1.04 }
+    : { x: 0.0, y: 6.0, z: 35.2, rx: 6, ry: 0, rz: 0, hScale: 1.12 };
 
   const makeRole = (roleKey) => ({
     hatStyle: ROLE_INFO[roleKey].hatStyle,
@@ -416,9 +416,9 @@ function autoDetectHeadPlacement(teamKey, roleKey) {
   const yawNearZero = Math.abs((((team.animalYaw % 360) + 540) % 360) - 180) < 45;
 
   if (teamKey === 'rabbit' && yawNearZero) {
-    // Upright ears reach 100% height behind the brow; forehead sits right in front of ears at ~61% height
-    const targetBandMin = maxY * 0.56;
-    const targetBandMax = maxY * 0.66;
+    // Upright ears reach 100% height behind the brow; seat larger hats lower on the full brow (~55.5% height)
+    const targetBandMin = maxY * 0.50;
+    const targetBandMax = maxY * 0.60;
     let maxFrontZ = -Infinity;
     for (let i = 0; i < pos.count; i += 3) {
       const rx = pos.getX(i) * normFactor;
@@ -426,15 +426,15 @@ function autoDetectHeadPlacement(teamKey, roleKey) {
       const rz = pos.getZ(i) * normFactor;
       const wx = rx * cosY + rz * sinY;
       const wz = -rx * sinY + rz * cosY;
-      if (ry >= targetBandMin && ry <= targetBandMax && Math.abs(wx) < maxY * 0.10 && wz > 0) {
+      if (ry >= targetBandMin && ry <= targetBandMax && Math.abs(wx) < maxY * 0.12 && wz > 0) {
         if (wz > maxFrontZ) maxFrontZ = wz;
       }
     }
-    bestZ = Number.isFinite(maxFrontZ) ? maxFrontZ * 0.52 : 3.2;
-    bestY = maxY * 0.61;
-    team.roles[roleKey].hatRx = 8;
+    bestZ = Number.isFinite(maxFrontZ) ? maxFrontZ * 0.35 : 3.8;
+    bestY = maxY * 0.555;
+    team.roles[roleKey].hatRx = 10;
   } else {
-    // General / Squirrel scan: inspect the front half (wz > 0) and find the highest cranial peak near midline
+    // General / Squirrel scan: inspect the front half (wz > 0), find the cranial peak, and seat firmly down onto the skull
     let peakY = -Infinity;
     let peakZ = 0;
     for (let i = 0; i < pos.count; i += 2) {
@@ -451,10 +451,10 @@ function autoDetectHeadPlacement(teamKey, roleKey) {
       }
     }
     if (Number.isFinite(peakY) && peakY > maxY * 0.4) {
-      bestY = peakY - maxY * 0.035;
-      bestZ = peakZ + maxY * 0.015;
+      bestY = peakY - maxY * 0.095;
+      bestZ = peakZ + maxY * 0.035;
     }
-    team.roles[roleKey].hatRx = 4;
+    team.roles[roleKey].hatRx = 6;
   }
 
   const cfg = team.roles[roleKey];
